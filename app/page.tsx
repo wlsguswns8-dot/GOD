@@ -1,69 +1,67 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+
+function HandWaveIcon({ visible }: { visible: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 220 220"
+      className={`wave-hand ${visible ? "visible opacity-100" : "invisible opacity-0"}`}
+      aria-hidden="true"
+      role="img"
+    >
+      <g fill="#111111">
+        <path d="M63 92c0-7 5-12 12-12s12 5 12 12v20h14V58c0-7 5-12 12-12s12 5 12 12v54h14V42c0-7 5-12 12-12s12 5 12 12v70h13c7 0 13 6 13 13v21c0 24-19 43-43 43H105c-26 0-47-21-47-47V92c0-7 5-12 12-12s12 5 12 12v20h14V92Z" />
+        <path d="M76 112h14v40H76zm26-38h14v78h-14zm27 10h14v68h-14zm28-14h14v82h-14z" />
+      </g>
+    </svg>
+  );
+}
 
 export default function Home() {
+  const [isRevealed, setIsRevealed] = useState(false);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="flex min-h-screen items-center justify-center bg-[#f3efe9] p-6 text-zinc-900">
+      <section className="w-full max-w-xl rounded-[32px] border border-black/5 bg-white/80 p-8 shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">
+              안내
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold">우리 집 주소</h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsRevealed((prev) => !prev)}
+            className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {isRevealed ? "주소 숨기기" : "주소 보기"}
+          </button>
         </div>
-      </main>
-    </div>
+
+        <div className="mt-8 flex items-center gap-5">
+          <HandWaveIcon visible={isRevealed} />
+
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">
+              address
+            </p>
+            <p
+              className={`mt-3 text-xl font-semibold leading-relaxed break-words sm:text-2xl ${
+                isRevealed ? "text-zinc-900" : "select-none text-zinc-400 blur-[3px]"
+              }`}
+            >
+              {isRevealed ? "서울특별시 강남구 테헤란로 123" : "••••••••••••••"}
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-6 text-sm leading-6 text-zinc-600">
+          주소가 드러나면 검은 손이 살짝 흔들어 인사해 줍니다.
+        </p>
+      </section>
+    </main>
   );
 }
