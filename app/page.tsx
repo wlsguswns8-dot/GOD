@@ -7,54 +7,87 @@ import {
   COMMENTS,
   FREE_ROLLS,
   MAX_PAID_ROLLS,
-  MENUS,
   PAID_ROLL_COST,
+  PRICE_RANGES,
+  SITUATIONS,
   STARVE_BONUS,
   STARVE_CHANCE,
+  filterMenus,
   type Category,
   type Menu,
+  type PriceRange,
+  type Situation,
 } from "./menus";
-import { SERVER_SNAPSHOT, parseWallet, saveWallet, useWalletRaw, type Wallet } from "./wallet";
+import { rangeLabel, won } from "./format";
+import {
+  SERVER_SNAPSHOT,
+  addHistory,
+  clearHistory,
+  parseHistory,
+  parseWallet,
+  saveWallet,
+  useHistoryRaw,
+  useWalletRaw,
+  type Wallet,
+} from "./wallet";
+import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./_components/Wheel";
+import { SkullIcon } from "./_components/SkullIcon";
+import { PayModal } from "./_components/PayModal";
+import { HistoryModal } from "./_components/HistoryModal";
 
 type Result = { kind: "menu"; menu: Menu; comment: string } | { kind: "starve" };
+type Step = 1 | 2 | 3;
 
 const STARVE_LABEL = "굶는다";
+const WHEEL_SIZE = 8;
 
 function pickRandom<T>(list: T[]): T {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function won(n: number) {
-  return n.toLocaleString("ko-KR");
+function shuffle<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
-function SkullIcon() {
-  return (
-    <svg viewBox="0 0 120 120" className="skull mx-auto h-28 w-28" role="img" aria-label="해골">
-      <path
-        d="M60 8C33 8 14 27 14 53c0 15 7 27 18 34v13c0 5 4 9 9 9h38c5 0 9-4 9-9V87c11-7 18-19 18-34C106 27 87 8 60 8Z"
-        fill="#f4f4f5"
-      />
-      <ellipse cx="41" cy="55" rx="12" ry="13" fill="#18181b" />
-      <ellipse cx="79" cy="55" rx="12" ry="13" fill="#18181b" />
-      <path d="M60 68l-8 14h16l-8-14Z" fill="#18181b" />
-      <path d="M38 92h44" stroke="#18181b" strokeWidth="3" strokeLinecap="round" />
-      <path d="M48 94v14M60 94v14M72 94v14" stroke="#18181b" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
+/** 후보 메뉴로 룰렛 칸을 만든다. 당첨 메뉴(또는 굶는다)가 들어갈 칸 번호도 함께 돌려준다. */
+function buildWheel(pool: Menu[], winner: Menu | null, starve: boolean) {
+  const others = shuffle(winner ? pool.filter((m) => m !== winner) : pool);
+  const size = Math.min(WHEEL_SIZE, Math.max(pool.length, starve ? 2 : 1));
+  const picked = others.slice(0, winner ? size - 1 : size);
+  const slices: WheelSlice[] = picked.map((m) => ({ label: m.name, starve: false }));
+  const index = Math.floor(Math.random() * (slices.length + (winner ? 1 : 0)));
+  if (winner) slices.splice(index, 0, { label: winner.name, starve: false });
+  if (starve) {
+    const i = Math.floor(Math.random() * slices.length);
+    slices[i] = { label: STARVE_LABEL, starve: true };
+    return { slices, index: i };
+  }
+  return { slices, index };
 }
 
 export default function Home() {
-  const raw = useWalletRaw();
-  const ready = raw !== SERVER_SNAPSHOT;
-  const wallet = useMemo(() => parseWallet(raw), [raw]);
+  const walletRaw = useWalletRaw();
+  const historyRaw = useHistoryRaw();
+  const ready = walletRaw !== SERVER_SNAPSHOT;
+  const wallet = useMemo(() => parseWallet(walletRaw), [walletRaw]);
+  const history = useMemo(() => parseHistory(historyRaw), [historyRaw]);
 
-  const [filter, setFilter] = useState<Category | "전체">("전체");
+  const [step, setStep] = useState<Step>(1);
+  const [range, setRange] = useState<PriceRange>("any");
+  const [situation, setSituation] = useState<Situation>("저녁");
+  const [category, setCategory] = useState<Category | "전체">("전체");
+  const [slices, setSlices] = useState<WheelSlice[]>([]);
+  const [rotation, setRotation] = useState(0);
+  const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [rolling, setRolling] = useState(false);
-  const [rollingText, setRollingText] = useState("");
   const [payOpen, setPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -63,22 +96,43 @@ export default function Home() {
     return () => list.forEach(clearTimeout);
   }, []);
 
-  const pool = filter === "전체" ? MENUS : MENUS.filter((m) => m.category === filter);
+  const pool = useMemo(() => filterMenus(range, situation, category), [range, situation, category]);
+  const countsByCategory = useMemo(() => {
+    const all = filterMenus(range, situation, "전체");
+    return Object.fromEntries(CATEGORIES.map((c) => [c, all.filter((m) => m.category === c).length])) as Record<
+      Category,
+      number
+    >;
+  }, [range, situation]);
 
   const freeLeft = Math.max(0, FREE_ROLLS - wallet.freeUsed);
   const paidLeft = Math.max(0, MAX_PAID_ROLLS - wallet.paidUsed);
   const chargesLeft = Math.max(0, MAX_PAID_ROLLS - wallet.charges);
   const soldOut = freeLeft === 0 && paidLeft === 0;
   const needsPayment = freeLeft === 0 && paidLeft > 0 && wallet.credits < PAID_ROLL_COST;
+  const empty = pool.length === 0;
 
-  function decide(): Result {
-    if (Math.random() < STARVE_CHANCE) return { kind: "starve" };
-    const candidates = pool.length > 1 ? pool.filter((m) => m.name !== lastName.current) : pool;
-    return { kind: "menu", menu: pickRandom(candidates), comment: pickRandom(COMMENTS) };
+  function goToWheel(nextSituation: Situation) {
+    setSituation(nextSituation);
+    setCategory("전체");
+    setResult(null);
+    setSlices(buildWheel(filterMenus(range, nextSituation, "전체"), null, false).slices);
+    setStep(3);
   }
 
-  function roll() {
-    if (rolling || !ready || soldOut) return;
+  function changeCategory(c: Category | "전체") {
+    setCategory(c);
+    setResult(null);
+    setSlices(buildWheel(filterMenus(range, situation, c), null, false).slices);
+  }
+
+  function restart() {
+    setResult(null);
+    setStep(1);
+  }
+
+  function spin() {
+    if (spinning || !ready || soldOut || empty) return;
     if (needsPayment) {
       setPayOpen(true);
       return;
@@ -89,29 +143,36 @@ export default function Home() {
         ? { ...wallet, freeUsed: wallet.freeUsed + 1 }
         : { ...wallet, paidUsed: wallet.paidUsed + 1, credits: wallet.credits - PAID_ROLL_COST };
 
-    const final = decide();
-    if (final.kind === "starve") next.credits += STARVE_BONUS;
+    const starve = Math.random() < STARVE_CHANCE;
+    const candidates = pool.length > 1 ? pool.filter((m) => m.name !== lastName.current) : pool;
+    const winner = pickRandom(candidates);
+    const final: Result = starve ? { kind: "starve" } : { kind: "menu", menu: winner, comment: pickRandom(COMMENTS) };
+    if (starve) next.credits += STARVE_BONUS;
 
-    // 횟수와 크래딧은 누르는 즉시 반영해서 새로고침으로 되돌릴 수 없게 한다.
+    // 횟수, 크래딧, 기록은 누르는 즉시 저장해서 새로고침으로 되돌릴 수 없게 한다.
     saveWallet(next);
-    setRolling(true);
+    addHistory({
+      at: Date.now(),
+      name: starve ? STARVE_LABEL : winner.name,
+      category: starve ? null : winner.category,
+      price: starve ? 0 : winner.price,
+      situation,
+      range,
+      starve,
+    });
+
+    const wheel = buildWheel(pool, starve ? null : winner, starve);
+    setSlices(wheel.slices);
+    setRotation((r) => nextRotation(r, wheel.index, wheel.slices.length));
+    setSpinning(true);
     setResult(null);
 
-    let delay = 0;
-    for (let i = 0; i < 14; i++) {
-      delay += 40 + i * 8;
-      timers.current.push(
-        setTimeout(() => {
-          setRollingText(Math.random() < 0.08 ? STARVE_LABEL : pickRandom(pool).name);
-        }, delay),
-      );
-    }
     timers.current.push(
       setTimeout(() => {
         setResult(final);
-        setRolling(false);
-        lastName.current = final.kind === "menu" ? final.menu.name : STARVE_LABEL;
-      }, delay + 120),
+        setSpinning(false);
+        lastName.current = starve ? STARVE_LABEL : winner.name;
+      }, SPIN_MS + 150),
     );
   }
 
@@ -130,12 +191,26 @@ export default function Home() {
 
   const starving = result?.kind === "starve";
 
-  let buttonLabel = "저녁 메뉴 뽑기";
-  if (rolling) buttonLabel = "고르는 중...";
-  else if (soldOut) buttonLabel = "오늘은 여기까지! 내일 다시 만나요";
-  else if (needsPayment) buttonLabel = `크래딧 충전하고 뽑기 (${won(CHARGE_AMOUNT)}원)`;
-  else if (freeLeft === 0) buttonLabel = `${won(PAID_ROLL_COST)} 크래딧으로 뽑기`;
-  else if (result) buttonLabel = "다시 뽑기";
+  let spinLabel = "룰렛 돌리기";
+  if (spinning) spinLabel = "두구두구두구...";
+  else if (empty) spinLabel = "조건에 맞는 메뉴가 없어요";
+  else if (soldOut) spinLabel = "오늘은 여기까지! 내일 다시 만나요";
+  else if (needsPayment) spinLabel = `크래딧 충전하고 돌리기 (${won(CHARGE_AMOUNT)}원)`;
+  else if (freeLeft === 0) spinLabel = `${won(PAID_ROLL_COST)} 크래딧으로 돌리기`;
+  else if (result) spinLabel = "한 번 더 돌리기";
+
+  const chip = (active: boolean) =>
+    active
+      ? starving
+        ? "bg-zinc-100 text-zinc-900"
+        : "bg-zinc-900 text-white"
+      : starving
+        ? "bg-white/10 text-zinc-300 hover:bg-white/20"
+        : "bg-black/5 text-zinc-700 hover:bg-black/10";
+
+  const optionCard = `rounded-2xl border px-4 py-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
+    starving ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-black/5 bg-[#f8f5f0] hover:bg-white"
+  }`;
 
   return (
     <main
@@ -144,7 +219,7 @@ export default function Home() {
       }`}
     >
       <section
-        className={`w-full max-w-xl rounded-[32px] border p-6 text-center shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-colors duration-500 sm:p-10 ${
+        className={`w-full max-w-xl rounded-[32px] border p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-colors duration-500 sm:p-10 ${
           starving ? "border-white/10 bg-zinc-900/80 text-zinc-100" : "border-black/5 bg-white/80 text-zinc-900"
         }`}
       >
@@ -153,170 +228,225 @@ export default function Home() {
           오늘도 수고한 당신을 위한 저녁 메뉴
         </h1>
 
-        <div
-          className={`mt-6 grid grid-cols-3 gap-2 rounded-2xl p-3 text-sm ${
-            starving ? "bg-white/5" : "bg-black/[0.03]"
-          }`}
-        >
-          <div>
-            <p className="text-xs text-zinc-500">무료 남은 횟수</p>
-            <p className="mt-1 font-bold">{ready ? `${freeLeft} / ${FREE_ROLLS}` : "-"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-500">유료 남은 횟수</p>
-            <p className="mt-1 font-bold">{ready ? `${paidLeft} / ${MAX_PAID_ROLLS}` : "-"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-zinc-500">보유 크래딧</p>
-            <p className="mt-1 font-bold">{ready ? won(wallet.credits) : "-"}</p>
-          </div>
-        </div>
+        <ol className="mt-6 flex items-center justify-center gap-2 text-xs font-medium" aria-label="진행 단계">
+          {["가격대", "상황", "룰렛"].map((label, i) => {
+            const n = (i + 1) as Step;
+            const active = step === n;
+            const done = step > n;
+            return (
+              <li key={label} className="flex items-center gap-2">
+                {i > 0 && <span className="h-px w-5 bg-zinc-300" aria-hidden="true" />}
+                <span
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                    active ? chip(true) : done ? "text-zinc-500" : "text-zinc-400"
+                  }`}
+                  aria-current={active ? "step" : undefined}
+                >
+                  <span>{done ? "✓" : n}</span>
+                  {label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
 
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {(["전체", ...CATEGORIES] as const).map((c) => (
+        {step === 1 && (
+          <div className="menu-pop mt-6">
+            <h2 className="text-lg font-bold">가격대를 골라주세요</h2>
+            <p className="mt-1 text-sm text-zinc-500">1인 기준 예상 가격이에요.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {PRICE_RANGES.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setRange(r.id);
+                    setStep(2);
+                  }}
+                  className={optionCard}
+                >
+                  <p className="text-base font-bold">{r.label}</p>
+                  <p className="mt-1 text-xs text-zinc-500">{r.hint}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="menu-pop mt-6">
+            <h2 className="text-lg font-bold">어떤 상황인가요?</h2>
+            <p className="mt-1 text-sm text-zinc-500">가격대: {rangeLabel(range)}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {SITUATIONS.map((s) => {
+                const count = filterMenus(range, s.id, "전체").length;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => goToWheel(s.id)}
+                    disabled={count === 0}
+                    className={`${optionCard} disabled:pointer-events-none disabled:opacity-40`}
+                  >
+                    <p className="text-2xl">{s.emoji}</p>
+                    <p className="mt-1 text-sm font-bold">{s.id}</p>
+                    <p className="mt-0.5 text-xs text-zinc-500">메뉴 {count}개</p>
+                  </button>
+                );
+              })}
+            </div>
             <button
-              key={c}
               type="button"
-              disabled={rolling}
-              onClick={() => setFilter(c)}
-              className={`rounded-full px-3 py-1.5 text-sm transition disabled:opacity-50 ${
-                filter === c
-                  ? starving
-                    ? "bg-zinc-100 text-zinc-900"
-                    : "bg-zinc-900 text-white"
-                  : starving
-                    ? "bg-white/10 text-zinc-300 hover:bg-white/20"
-                    : "bg-black/5 text-zinc-700 hover:bg-black/10"
+              onClick={() => setStep(1)}
+              className="mt-5 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+            >
+              ← 가격대 다시 고르기
+            </button>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="menu-pop mt-6">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+              <span className={`rounded-full px-3 py-1 ${chip(false)}`}>💰 {rangeLabel(range)}</span>
+              <span className={`rounded-full px-3 py-1 ${chip(false)}`}>
+                {SITUATIONS.find((s) => s.id === situation)?.emoji} {situation}
+              </span>
+              <button
+                type="button"
+                onClick={restart}
+                disabled={spinning}
+                className="rounded-full px-3 py-1 text-zinc-500 underline underline-offset-4 hover:text-zinc-900 disabled:opacity-50"
+              >
+                조건 다시 고르기
+              </button>
+            </div>
+
+            <div
+              className={`mt-4 grid grid-cols-3 gap-2 rounded-2xl p-3 text-sm ${starving ? "bg-white/5" : "bg-black/[0.03]"}`}
+            >
+              <div>
+                <p className="text-xs text-zinc-500">무료 남은 횟수</p>
+                <p className="mt-1 font-bold">{ready ? `${freeLeft} / ${FREE_ROLLS}` : "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">유료 남은 횟수</p>
+                <p className="mt-1 font-bold">{ready ? `${paidLeft} / ${MAX_PAID_ROLLS}` : "-"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-500">보유 크래딧</p>
+                <p className="mt-1 font-bold">{ready ? won(wallet.credits) : "-"}</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+              {(["전체", ...CATEGORIES] as const).map((c) => {
+                const count = c === "전체" ? null : countsByCategory[c];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    disabled={spinning || count === 0}
+                    onClick={() => changeCategory(c)}
+                    className={`rounded-full px-3 py-1.5 text-sm transition disabled:opacity-40 ${chip(category === c)}`}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6">
+              {empty ? (
+                <div className="rounded-3xl bg-black/[0.03] px-4 py-12 text-sm text-zinc-500">
+                  이 조건에 맞는 메뉴가 없어요. 카테고리나 가격대를 바꿔보세요.
+                </div>
+              ) : (
+                <Wheel slices={slices} rotation={rotation} />
+              )}
+            </div>
+
+            <div aria-live="polite">
+              {!spinning && result?.kind === "menu" && (
+                <div className="menu-pop mt-6 rounded-3xl bg-[#f8f5f0] px-4 py-6">
+                  <div className="text-5xl">{result.menu.emoji}</div>
+                  <span className="mt-3 inline-block rounded-full bg-zinc-900 px-3 py-1 text-xs font-medium text-white">
+                    {result.menu.category}
+                  </span>
+                  <p className="mt-3 text-3xl font-extrabold break-keep sm:text-4xl">{result.menu.name}</p>
+                  <p className="mt-3 text-lg font-semibold text-orange-600">
+                    예상 가격 약 {won(result.menu.price)}원
+                    <span className="ml-1 text-xs font-normal text-zinc-500">(1인 기준)</span>
+                  </p>
+                  <p className="mt-2 text-sm text-zinc-600">{result.comment}</p>
+                  <a
+                    href={`https://map.naver.com/p/search/${encodeURIComponent(result.menu.name)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-block text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+                  >
+                    근처 {result.menu.name} 맛집 찾기
+                  </a>
+                </div>
+              )}
+
+              {!spinning && result?.kind === "starve" && (
+                <div className="menu-pop mt-6 rounded-3xl bg-black/30 px-4 py-6">
+                  <SkullIcon />
+                  <span className="mt-3 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-zinc-900">
+                    +{won(STARVE_BONUS)} 크래딧 보너스!
+                  </span>
+                  <p className="mt-3 text-4xl font-extrabold">{STARVE_LABEL}</p>
+                  <p className="mt-3 text-lg font-semibold text-zinc-300">예상 가격 0원</p>
+                  <p className="mt-2 text-sm text-zinc-400">오늘은 공복의 날… 대신 보너스 크래딧을 드려요.</p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={spin}
+              disabled={spinning || !ready || soldOut || empty}
+              className={`mt-6 w-full rounded-full px-6 py-4 text-lg font-semibold transition disabled:opacity-60 ${
+                starving ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-zinc-700"
               }`}
             >
-              {c}
+              {spinLabel}
             </button>
-          ))}
-        </div>
 
-        <div
-          className={`mt-6 flex min-h-[220px] flex-col items-center justify-center rounded-3xl px-4 py-8 ${
-            starving ? "bg-black/30" : "bg-[#f8f5f0]"
-          }`}
-          aria-live="polite"
-        >
-          {rolling && <p className="animate-pulse text-3xl font-bold text-zinc-400 sm:text-4xl">{rollingText}</p>}
-
-          {!rolling && !result && (
-            <p className="text-zinc-500">
-              {soldOut ? "오늘 뽑기를 모두 사용했어요." : "아래 버튼을 눌러 오늘 저녁을 정해보세요."}
+            <p className="mt-3 text-xs leading-5 text-zinc-500">
+              후보 메뉴 {pool.length}개 · 하루 무료 {FREE_ROLLS}회, 이후 1회당 {won(PAID_ROLL_COST)}원 (최대{" "}
+              {MAX_PAID_ROLLS}회 {won(PAID_ROLL_COST * MAX_PAID_ROLLS)}원까지)
+              <br />
+              굶는다 {Math.round(STARVE_CHANCE * 100)}% 확률 · 당첨 시 {won(STARVE_BONUS)} 크래딧 보너스
             </p>
-          )}
-
-          {!rolling && result?.kind === "menu" && (
-            <div className="menu-pop">
-              <div className="text-6xl">{result.menu.emoji}</div>
-              <span className="mt-4 inline-block rounded-full bg-zinc-900 px-3 py-1 text-xs font-medium text-white">
-                {result.menu.category}
-              </span>
-              <p className="mt-3 text-4xl font-extrabold break-keep sm:text-5xl">{result.menu.name}</p>
-              <p className="mt-3 text-sm text-zinc-600">{result.comment}</p>
-              <a
-                href={`https://map.naver.com/p/search/${encodeURIComponent(result.menu.name)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-block text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
-              >
-                근처 {result.menu.name} 맛집 찾기
-              </a>
-            </div>
-          )}
-
-          {!rolling && result?.kind === "starve" && (
-            <div className="menu-pop">
-              <SkullIcon />
-              <span className="mt-4 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-zinc-900">
-                +{won(STARVE_BONUS)} 크래딧 보너스!
-              </span>
-              <p className="mt-3 text-4xl font-extrabold sm:text-5xl">{STARVE_LABEL}</p>
-              <p className="mt-3 text-sm text-zinc-400">오늘은 공복의 날… 대신 보너스 크래딧을 드려요.</p>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <button
           type="button"
-          onClick={roll}
-          disabled={rolling || !ready || soldOut}
-          className={`mt-6 w-full rounded-full px-6 py-4 text-lg font-semibold transition disabled:opacity-60 ${
-            starving ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-zinc-700"
+          onClick={() => setHistoryOpen(true)}
+          disabled={spinning}
+          className={`mt-8 w-full rounded-full border px-6 py-3 text-sm font-semibold transition disabled:opacity-50 ${
+            starving ? "border-white/20 hover:bg-white/10" : "border-zinc-900/15 hover:bg-black/5"
           }`}
         >
-          {buttonLabel}
+          📜 내 룰렛 기록 보기{history.length > 0 ? ` (${history.length})` : ""}
         </button>
-
-        <p className="mt-4 text-xs leading-5 text-zinc-500">
-          하루 무료 {FREE_ROLLS}회, 이후 1회당 {won(PAID_ROLL_COST)}원 (최대 {MAX_PAID_ROLLS}회{" "}
-          {won(PAID_ROLL_COST * MAX_PAID_ROLLS)}원까지)
-          <br />
-          굶는다 {Math.round(STARVE_CHANCE * 100)}% 확률 · 당첨 시 {won(STARVE_BONUS)} 크래딧 보너스
-        </p>
       </section>
 
       {payOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pay-title"
-          onClick={() => {
-            if (!paying) setPayOpen(false);
-          }}
-        >
-          <div
-            className="menu-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center text-zinc-900 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="text-4xl">💳</p>
-            <h2 id="pay-title" className="mt-3 text-xl font-bold">
-              크래딧 충전
-            </h2>
-            <p className="mt-2 text-sm text-zinc-600 break-keep">
-              무료 뽑기를 모두 썼어요. {won(CHARGE_AMOUNT)}원을 결제하면 {won(CHARGE_AMOUNT)} 크래딧이 충전되고, 1회
-              뽑을 수 있어요.
-            </p>
-            <div className="mt-4 rounded-2xl bg-zinc-100 p-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-zinc-500">결제 금액</span>
-                <span className="font-bold">{won(CHARGE_AMOUNT)}원</span>
-              </div>
-              <div className="mt-1 flex justify-between">
-                <span className="text-zinc-500">보유 크래딧</span>
-                <span>{won(wallet.credits)}</span>
-              </div>
-              <div className="mt-1 flex justify-between">
-                <span className="text-zinc-500">오늘 남은 결제 횟수</span>
-                <span>
-                  {chargesLeft} / {MAX_PAID_ROLLS}
-                </span>
-              </div>
-            </div>
-            <p className="mt-3 text-xs text-red-500">테스트용 모의 결제예요. 실제로 돈이 나가지 않습니다.</p>
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPayOpen(false)}
-                disabled={paying}
-                className="flex-1 rounded-full bg-zinc-100 px-4 py-3 font-medium hover:bg-zinc-200 disabled:opacity-50"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={pay}
-                disabled={paying || chargesLeft === 0}
-                className="flex-1 rounded-full bg-zinc-900 px-4 py-3 font-semibold text-white hover:bg-zinc-700 disabled:opacity-50"
-              >
-                {paying ? "결제 중..." : chargesLeft === 0 ? "결제 한도 도달" : `${won(CHARGE_AMOUNT)}원 결제`}
-              </button>
-            </div>
-          </div>
-        </div>
+        <PayModal
+          credits={wallet.credits}
+          chargesLeft={chargesLeft}
+          paying={paying}
+          onPay={pay}
+          onClose={() => setPayOpen(false)}
+        />
+      )}
+
+      {historyOpen && (
+        <HistoryModal history={history} onClear={clearHistory} onClose={() => setHistoryOpen(false)} />
       )}
     </main>
   );
