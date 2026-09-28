@@ -23,31 +23,17 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-.wave-hand {
-  display: inline-block;
-  font-size: clamp(3rem, 6vw, 5rem);
-  line-height: 1;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.15));
-  transform-origin: 50% 80%;
-  transition: opacity 0.25s ease;
-  animation: wave 1.2s ease-in-out infinite;
+.menu-pop {
+  animation: pop 0.35s ease-out;
 }
 
-@keyframes wave {
-  0%,
+@keyframes pop {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
   100% {
-    transform: rotate(0deg) translateY(0px);
-  }
-  20% {
-    transform: rotate(-12deg) translateY(-2px);
-  }
-  40% {
-    transform: rotate(18deg) translateY(1px);
-  }
-  60% {
-    transform: rotate(-10deg) translateY(-1px);
-  }
-  80% {
-    transform: rotate(12deg) translateY(0px);
+    transform: scale(1);
+    opacity: 1;
   }
 }
