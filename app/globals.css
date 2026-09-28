@@ -37,3 +37,21 @@ body {
     opacity: 1;
   }
 }
+
+.skull {
+  animation: skull-shake 0.6s ease-in-out 2;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+}
+
+@keyframes skull-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}

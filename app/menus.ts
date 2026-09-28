@@ -80,7 +80,13 @@ export const MENUS: Menu[] = CATEGORIES.flatMap((category) =>
   RAW[category].map((name) => ({ name, category, emoji: CATEGORY_EMOJI[category] })),
 );
 
-export const STARVE_CHANCE = 0.03;
+export const STARVE_CHANCE = 0.05;
+
+export const FREE_ROLLS = 3;
+export const PAID_ROLL_COST = 10000;
+export const MAX_PAID_ROLLS = 5;
+export const STARVE_BONUS = 1000;
+export const CHARGE_AMOUNT = 10000;
 
 export const COMMENTS = [
   "오늘 하루 버틴 보상이에요.",
