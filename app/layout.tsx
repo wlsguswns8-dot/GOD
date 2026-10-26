@@ -21,6 +21,12 @@ export const metadata: Metadata = {
     canonical: "/",
     types: { "application/rss+xml": [{ url: "/rss.xml", title: SITE_NAME }] },
   },
+  verification: {
+    other: {
+      // 네이버 서치어드바이저 사이트 소유 확인
+      "naver-site-verification": "642dc6eee878467ca82fa76220f101c3ee14ab40",
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
