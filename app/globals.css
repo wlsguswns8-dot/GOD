@@ -55,3 +55,41 @@ body {
     transform: rotate(8deg);
   }
 }
+
+/* ---------- 도파민 모드 ---------- */
+
+.dopamine-shout {
+  animation: dopamine-shake 0.5s ease-in-out infinite;
+  text-shadow:
+    0 0 12px rgba(239, 68, 68, 0.9),
+    0 0 36px rgba(220, 38, 38, 0.7);
+}
+
+.dopamine-glow {
+  box-shadow: 0 0 24px rgba(220, 38, 38, 0.6);
+}
+
+@keyframes dopamine-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  20% {
+    transform: translate(-2px, 1px) rotate(-2deg) scale(1.03);
+  }
+  40% {
+    transform: translate(2px, -1px) rotate(2deg) scale(1);
+  }
+  60% {
+    transform: translate(-1px, -1px) rotate(-1deg) scale(1.04);
+  }
+  80% {
+    transform: translate(1px, 1px) rotate(1deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dopamine-shout {
+    animation: none;
+  }
+}

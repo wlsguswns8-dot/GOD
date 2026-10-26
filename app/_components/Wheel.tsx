@@ -23,7 +23,16 @@ export function nextRotation(current: number, index: number, count: number) {
   return spun + ((((target - spun) % 360) + 360) % 360);
 }
 
-export function Wheel({ slices, rotation }: { slices: WheelSlice[]; rotation: number }) {
+export function Wheel({
+  slices,
+  rotation,
+  pointerClassName = "border-t-zinc-900",
+}: {
+  slices: WheelSlice[];
+  rotation: number;
+  /** 맨 위 화살표 색. 어두운 배경에서는 밝은 색으로 바꿔 쓴다. */
+  pointerClassName?: string;
+}) {
   const n = slices.length;
   const per = 360 / Math.max(n, 1);
   const fontSize = n > 6 ? 12 : 14;
@@ -31,7 +40,7 @@ export function Wheel({ slices, rotation }: { slices: WheelSlice[]; rotation: nu
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[320px]">
       <div
-        className="absolute left-1/2 top-[-6px] z-10 h-0 w-0 -translate-x-1/2 border-x-[14px] border-t-[24px] border-x-transparent border-t-zinc-900 drop-shadow"
+        className={`absolute left-1/2 top-[-6px] z-10 h-0 w-0 -translate-x-1/2 border-x-[14px] border-t-[24px] border-x-transparent ${pointerClassName} drop-shadow`}
         aria-hidden="true"
       />
       <svg

@@ -34,6 +34,7 @@ import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./_components/Whe
 import { SkullIcon } from "./_components/SkullIcon";
 import { PayModal } from "./_components/PayModal";
 import { HistoryModal } from "./_components/HistoryModal";
+import { DopamineFlow } from "./_components/DopamineFlow";
 
 type Result = { kind: "menu"; menu: Menu; comment: string } | { kind: "starve" };
 type Step = 1 | 2 | 3;
@@ -88,6 +89,7 @@ export default function Home() {
   const [payOpen, setPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [dopamine, setDopamine] = useState(false);
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -189,7 +191,8 @@ export default function Home() {
     );
   }
 
-  const starving = result?.kind === "starve";
+  // 도파민 모드도 어두운 화면을 쓰므로 굶는다 화면과 같은 다크 스타일을 공유한다.
+  const starving = dopamine || result?.kind === "starve";
 
   let spinLabel = "룰렛 돌리기";
   if (spinning) spinLabel = "두구두구두구...";
@@ -215,12 +218,16 @@ export default function Home() {
   return (
     <main
       className={`flex min-h-screen items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
-        starving ? "bg-zinc-800" : "bg-[#f3efe9]"
+        dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-[#f3efe9]"
       }`}
     >
       <section
         className={`w-full max-w-xl rounded-[32px] border p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-colors duration-500 sm:p-10 ${
-          starving ? "border-white/10 bg-zinc-900/80 text-zinc-100" : "border-black/5 bg-white/80 text-zinc-900"
+          dopamine
+            ? "border-red-600/50 bg-zinc-950 text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)]"
+            : starving
+              ? "border-white/10 bg-zinc-900/80 text-zinc-100"
+              : "border-black/5 bg-white/80 text-zinc-900"
         }`}
       >
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>
@@ -228,6 +235,9 @@ export default function Home() {
           오늘도 수고한 당신을 위한 저녁 메뉴
         </h1>
 
+        {dopamine && <DopamineFlow onExit={() => setDopamine(false)} />}
+
+        {!dopamine && (
         <ol className="mt-6 flex items-center justify-center gap-2 text-xs font-medium" aria-label="진행 단계">
           {["가격대", "상황", "룰렛"].map((label, i) => {
             const n = (i + 1) as Step;
@@ -249,8 +259,9 @@ export default function Home() {
             );
           })}
         </ol>
+        )}
 
-        {step === 1 && (
+        {!dopamine && step === 1 && (
           <div className="menu-pop mt-6">
             <h2 className="text-lg font-bold">가격대를 골라주세요</h2>
             <p className="mt-1 text-sm text-zinc-500">1인 기준 예상 가격이에요.</p>
@@ -269,11 +280,19 @@ export default function Home() {
                   <p className="mt-1 text-xs text-zinc-500">{r.hint}</p>
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setDopamine(true)}
+                className="dopamine-glow col-span-2 rounded-2xl border border-red-700 bg-red-600 px-4 py-4 text-center text-white transition hover:-translate-y-0.5 hover:bg-red-500"
+              >
+                <p className="text-lg font-black">🔥 도파민 🔥</p>
+                <p className="mt-1 text-xs text-red-100">전국 랜덤 지역 + 음식, 먹고 인증까지!</p>
+              </button>
             </div>
           </div>
         )}
 
-        {step === 2 && (
+        {!dopamine && step === 2 && (
           <div className="menu-pop mt-6">
             <h2 className="text-lg font-bold">어떤 상황인가요?</h2>
             <p className="mt-1 text-sm text-zinc-500">가격대: {rangeLabel(range)}</p>
@@ -305,7 +324,7 @@ export default function Home() {
           </div>
         )}
 
-        {step === 3 && (
+        {!dopamine && step === 3 && (
           <div className="menu-pop mt-6">
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
               <span className={`rounded-full px-3 py-1 ${chip(false)}`}>💰 {rangeLabel(range)}</span>
@@ -423,6 +442,7 @@ export default function Home() {
           </div>
         )}
 
+        {!dopamine && (
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
@@ -433,6 +453,7 @@ export default function Home() {
         >
           📜 내 룰렛 기록 보기{history.length > 0 ? ` (${history.length})` : ""}
         </button>
+        )}
       </section>
 
       {payOpen && (

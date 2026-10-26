@@ -115,3 +115,37 @@ export function clearHistory() {
 }
 
 export const useHistoryRaw = historyStore.useRaw;
+
+/* ---------- 도파민 인증샷 ---------- */
+
+export type Proof = {
+  at: number;
+  region: string;
+  food: string;
+  /** 줄인 JPEG 사진 (data URL) */
+  photo: string;
+};
+
+// 사진은 용량이 커서 localStorage 한도(보통 5MB)를 넘지 않도록 최근 몇 장만 남긴다.
+const MAX_PROOFS = 6;
+const proofStore = createStore("dinner-proofs-v1");
+
+export function parseProofs(raw: string | null): Proof[] {
+  if (!raw || raw === SERVER_SNAPSHOT) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? (list as Proof[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 저장에 성공하면 true. 저장 공간이 부족하면 false를 돌려준다. */
+export function addProof(proof: Proof): boolean {
+  const list = parseProofs(proofStore.read());
+  const next = JSON.stringify([proof, ...list].slice(0, MAX_PROOFS));
+  proofStore.write(next);
+  return proofStore.read() === next;
+}
+
+export const useProofsRaw = proofStore.useRaw;
