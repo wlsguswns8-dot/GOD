@@ -35,6 +35,7 @@ import { SkullIcon } from "./_components/SkullIcon";
 import { PayModal } from "./_components/PayModal";
 import { HistoryModal } from "./_components/HistoryModal";
 import { DopamineFlow } from "./_components/DopamineFlow";
+import { FoodBackdrop } from "./_components/FoodBackdrop";
 
 type Result = { kind: "menu"; menu: Menu; comment: string } | { kind: "starve" };
 type Step = 1 | 2 | 3;
@@ -217,17 +218,19 @@ export default function Home() {
 
   return (
     <main
-      className={`flex min-h-screen items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
-        dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-[#f3efe9]"
+      className={`relative isolate flex min-h-screen items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
+        dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-transparent"
       }`}
     >
+      {!starving && <FoodBackdrop />}
+
       <section
-        className={`w-full max-w-xl rounded-[32px] border p-5 text-center shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm transition-colors duration-500 sm:p-10 ${
+        className={`relative z-10 w-full max-w-xl rounded-[32px] border p-5 text-center transition-colors duration-500 sm:p-10 ${
           dopamine
             ? "border-red-600/50 bg-zinc-950 text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)]"
             : starving
-              ? "border-white/10 bg-zinc-900/80 text-zinc-100"
-              : "border-black/5 bg-white/80 text-zinc-900"
+              ? "border-white/10 bg-zinc-900/80 text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm"
+              : "border-white/70 bg-white/85 text-zinc-900 shadow-[0_30px_80px_rgba(60,40,20,0.25)] backdrop-blur-xl"
         }`}
       >
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>

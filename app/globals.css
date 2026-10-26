@@ -93,3 +93,31 @@ body {
     animation: none;
   }
 }
+
+/* ---------- 첫 화면 음식 사진 배경 ---------- */
+
+.food-scroll {
+  animation-name: food-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.food-scroll-reverse {
+  animation-direction: reverse;
+}
+
+@keyframes food-scroll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .food-scroll {
+    animation: none;
+  }
+}
