@@ -36,6 +36,7 @@ import { PayModal } from "./_components/PayModal";
 import { HistoryModal } from "./_components/HistoryModal";
 import { DopamineFlow } from "./_components/DopamineFlow";
 import { FoodBackdrop } from "./_components/FoodBackdrop";
+import { Footer } from "./_components/Footer";
 
 type Result = { kind: "menu"; menu: Menu; comment: string } | { kind: "starve" };
 type Step = 1 | 2 | 3;
@@ -218,7 +219,7 @@ export default function Home() {
 
   return (
     <main
-      className={`relative isolate flex min-h-screen items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
+      className={`relative isolate flex min-h-screen flex-col items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
         dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-transparent"
       }`}
     >
@@ -458,6 +459,8 @@ export default function Home() {
         </button>
         )}
       </section>
+
+      <Footer dark={starving} />
 
       {payOpen && (
         <PayModal
