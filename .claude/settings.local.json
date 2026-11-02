@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm ci --no-audit --no-fund)",
+      "PowerShell(npx eslint app/layout.tsx)",
+      "PowerShell(npm run build)"
+    ]
+  }
+}
