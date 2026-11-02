@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import type { Category, PriceRange, Situation } from "./menus";
 
 export const SERVER_SNAPSHOT = "__server__";
 
@@ -79,42 +78,6 @@ export function saveWallet(w: Wallet) {
 }
 
 export const useWalletRaw = walletStore.useRaw;
-
-/* ---------- 룰렛 기록 ---------- */
-
-export type HistoryEntry = {
-  at: number;
-  name: string;
-  category: Category | null;
-  price: number;
-  situation: Situation;
-  range: PriceRange;
-  starve: boolean;
-};
-
-const MAX_HISTORY = 200;
-const historyStore = createStore("dinner-history-v1");
-
-export function parseHistory(raw: string | null): HistoryEntry[] {
-  if (!raw || raw === SERVER_SNAPSHOT) return [];
-  try {
-    const list = JSON.parse(raw);
-    return Array.isArray(list) ? (list as HistoryEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function addHistory(entry: HistoryEntry) {
-  const list = parseHistory(historyStore.read());
-  historyStore.write(JSON.stringify([entry, ...list].slice(0, MAX_HISTORY)));
-}
-
-export function clearHistory() {
-  historyStore.write(null);
-}
-
-export const useHistoryRaw = historyStore.useRaw;
 
 /* ---------- 도파민 인증샷 ---------- */
 

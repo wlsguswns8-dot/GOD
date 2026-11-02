@@ -1,0 +1,257 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { rangeLabel, won } from "../format";
+import type { PriceRange } from "../menus";
+import { logout } from "../_actions/auth";
+import { db } from "../_lib/db";
+import { getViewer } from "../_lib/session";
+import { DeleteUserButton } from "./DeleteUserButton";
+
+export const metadata: Metadata = {
+  title: "관리자",
+  robots: { index: false, follow: false },
+};
+
+const LOG_LIMIT = 100;
+const ROLL_LIMIT = 200;
+
+// 서버는 UTC로 돌기 때문에 시간을 한국 시간으로 맞춰 보여준다.
+function formatTime(d: Date | null) {
+  if (!d) return "-";
+  return d.toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "2-digit",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+type UserRow = {
+  id: number;
+  username: string;
+  nickname: string;
+  created_at: Date;
+  last_login_at: Date | null;
+  roll_count: number;
+};
+type LogRow = { id: number; at: Date; username: string; nickname: string | null; action: string };
+type RollRow = {
+  id: number;
+  at: Date;
+  name: string;
+  category: string | null;
+  price: number;
+  situation: string;
+  price_range: PriceRange;
+  starve: boolean;
+};
+
+const card = "rounded-3xl border border-black/5 bg-white p-5 shadow-[0_12px_40px_rgba(60,40,20,0.1)]";
+const th = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold text-zinc-500";
+const td = "whitespace-nowrap px-3 py-2.5";
+
+export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+  const viewer = await getViewer();
+  if (viewer?.kind !== "admin") redirect("/");
+
+  const params = await searchParams;
+  const selectedId = Number(typeof params.user === "string" ? params.user : NaN);
+
+  const sql = await db();
+  const users = await sql<UserRow[]>`
+    select u.id, u.username, u.nickname, u.created_at, u.last_login_at, count(r.id)::int as roll_count
+    from users u left join rolls r on r.user_id = u.id
+    group by u.id order by u.created_at desc`;
+  const logs = await sql<LogRow[]>`
+    select l.id, l.at, l.username, u.nickname, l.action
+    from login_logs l left join users u on u.id = l.user_id
+    order by l.at desc limit ${LOG_LIMIT}`;
+  const [totals] = await sql<{ rolls: number; today_logins: number }[]>`
+    select
+      (select count(*)::int from rolls) as rolls,
+      (select count(*)::int from login_logs
+        where action = 'login' and at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'
+      ) as today_logins`;
+
+  const selected = users.find((u) => u.id === selectedId) ?? null;
+  const rolls = selected
+    ? await sql<RollRow[]>`
+        select id, at, name, category, price, situation, price_range, starve
+        from rolls where user_id = ${selected.id}
+        order by at desc limit ${ROLL_LIMIT}`
+    : [];
+
+  return (
+    <main className="min-h-screen bg-[#f3efe9] px-4 py-6 text-zinc-900 sm:px-6 sm:py-10">
+      <div className="mx-auto grid max-w-5xl gap-5">
+        <header className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">admin</p>
+            <h1 className="mt-1 text-2xl font-bold">🔐 관리자 페이지</h1>
+          </div>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="rounded-full border border-zinc-900/15 px-4 py-2 text-sm font-semibold hover:bg-black/5"
+            >
+              로그아웃
+            </button>
+          </form>
+        </header>
+
+        <section className="grid grid-cols-3 gap-3 text-center">
+          {[
+            ["회원 수", `${users.length}명`],
+            ["전체 룰렛", `${won(totals.rolls)}회`],
+            ["오늘 로그인", `${totals.today_logins}회`],
+          ].map(([label, value]) => (
+            <div key={label} className={card}>
+              <p className="text-xs text-zinc-500">{label}</p>
+              <p className="mt-1 text-xl font-bold">{value}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className={card}>
+          <h2 className="text-lg font-bold">👥 회원 목록</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-zinc-100">
+                <tr>
+                  <th className={th}>아이디</th>
+                  <th className={th}>닉네임</th>
+                  <th className={th}>가입일</th>
+                  <th className={th}>최근 로그인</th>
+                  <th className={th}>룰렛</th>
+                  <th className={th} />
+                </tr>
+              </thead>
+              <tbody>
+                {users.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-zinc-500">
+                      아직 가입한 회원이 없어요.
+                    </td>
+                  </tr>
+                )}
+                {users.map((u) => (
+                  <tr
+                    key={u.id}
+                    className={`border-b border-zinc-50 ${u.id === selected?.id ? "bg-amber-50" : ""}`}
+                  >
+                    <td className={`${td} font-semibold`}>{u.username}</td>
+                    <td className={td}>{u.nickname}</td>
+                    <td className={td}>{formatTime(u.created_at)}</td>
+                    <td className={td}>{formatTime(u.last_login_at)}</td>
+                    <td className={td}>{u.roll_count}회</td>
+                    <td className={`${td} text-right`}>
+                      <Link
+                        href={`/admin?user=${u.id}#rolls`}
+                        className="rounded-full px-3 py-1 text-xs font-semibold hover:bg-zinc-100"
+                      >
+                        기록 보기
+                      </Link>
+                      <DeleteUserButton id={u.id} username={u.username} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {selected && (
+          <section id="rolls" className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">
+                🎡 {selected.nickname}
+                <span className="ml-1 text-sm font-normal text-zinc-500">({selected.username})</span>님의 룰렛 기록
+              </h2>
+              <Link href="/admin" className="text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900">
+                닫기
+              </Link>
+            </div>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-zinc-100">
+                  <tr>
+                    <th className={th}>시간</th>
+                    <th className={th}>결과</th>
+                    <th className={th}>카테고리</th>
+                    <th className={th}>상황</th>
+                    <th className={th}>가격대</th>
+                    <th className={th}>예상 가격</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rolls.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-zinc-500">
+                        아직 돌린 룰렛이 없어요.
+                      </td>
+                    </tr>
+                  )}
+                  {rolls.map((r) => (
+                    <tr key={r.id} className={`border-b border-zinc-50 ${r.starve ? "bg-zinc-900 text-zinc-100" : ""}`}>
+                      <td className={td}>{formatTime(r.at)}</td>
+                      <td className={`${td} font-semibold`}>{r.starve ? "💀 " : ""}{r.name}</td>
+                      <td className={td}>{r.category ?? "-"}</td>
+                      <td className={td}>{r.situation}</td>
+                      <td className={td}>{rangeLabel(r.price_range)}</td>
+                      <td className={td}>{won(r.price)}원</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <section className={card}>
+          <h2 className="text-lg font-bold">📋 로그인 기록</h2>
+          <p className="mt-1 text-xs text-zinc-500">최근 {LOG_LIMIT}건</p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-zinc-100">
+                <tr>
+                  <th className={th}>시간</th>
+                  <th className={th}>아이디</th>
+                  <th className={th}>닉네임</th>
+                  <th className={th}>구분</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-10 text-center text-zinc-500">
+                      아직 기록이 없어요.
+                    </td>
+                  </tr>
+                )}
+                {logs.map((l) => (
+                  <tr key={l.id} className="border-b border-zinc-50">
+                    <td className={td}>{formatTime(l.at)}</td>
+                    <td className={`${td} font-semibold`}>{l.username}</td>
+                    <td className={td}>{l.nickname ?? (l.username === "admin" ? "관리자" : "(삭제된 회원)")}</td>
+                    <td className={td}>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          l.action === "login" ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"
+                        }`}
+                      >
+                        {l.action === "login" ? "로그인" : "로그아웃"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

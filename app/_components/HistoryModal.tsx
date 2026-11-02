@@ -1,6 +1,6 @@
 import { CATEGORY_EMOJI } from "../menus";
 import { rangeLabel, won } from "../format";
-import type { HistoryEntry } from "../wallet";
+import type { HistoryEntry } from "../account";
 import { SkullIcon } from "./SkullIcon";
 
 type Props = {
