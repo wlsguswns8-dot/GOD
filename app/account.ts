@@ -1,6 +1,7 @@
 import type { Category, PriceRange, Situation } from "./menus";
+import type { MessageKey } from "./i18n";
 
-/* 화면과 서버가 같은 규칙으로 검사하도록 여기 한곳에 둔다. */
+/* 화면과 서버가 같은 규칙으로 검사하도록 여기 한곳에 둔다. 검사 결과는 문구 키로 돌려주고 각자 언어로 바꾼다. */
 
 export const ADMIN_USERNAME = "admin";
 
@@ -12,21 +13,21 @@ export function normalizeNickname(raw: string) {
   return raw.trim();
 }
 
-/** 문제가 있으면 안내 문구를, 괜찮으면 null을 돌려준다. */
-export function usernameError(username: string) {
-  if (!/^[a-z0-9_]{4,20}$/.test(username)) return "아이디는 영문 소문자, 숫자, _ 로 4~20자여야 해요.";
-  if (username === ADMIN_USERNAME) return "사용할 수 없는 아이디예요.";
+/** 문제가 있으면 안내 문구 키를, 괜찮으면 null을 돌려준다. */
+export function usernameError(username: string): MessageKey | null {
+  if (!/^[a-z0-9_]{4,20}$/.test(username)) return "err.username";
+  if (username === ADMIN_USERNAME) return "err.usernameReserved";
   return null;
 }
 
-export function nicknameError(nickname: string) {
-  if (nickname.length < 2 || nickname.length > 12) return "닉네임은 2~12자여야 해요.";
-  if (/\s/.test(nickname)) return "닉네임에는 띄어쓰기를 쓸 수 없어요.";
+export function nicknameError(nickname: string): MessageKey | null {
+  if (nickname.length < 2 || nickname.length > 12) return "err.nicknameLength";
+  if (/\s/.test(nickname)) return "err.nicknameSpace";
   return null;
 }
 
-export function passwordError(password: string) {
-  if (password.length < 6 || password.length > 64) return "비밀번호는 6~64자여야 해요.";
+export function passwordError(password: string): MessageKey | null {
+  if (password.length < 6 || password.length > 64) return "err.password";
   return null;
 }
 

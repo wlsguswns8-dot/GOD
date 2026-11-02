@@ -3,23 +3,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CATEGORIES,
+  CATEGORY_LABEL,
   CHARGE_AMOUNT,
   COMMENTS,
   FREE_ROLLS,
   MAX_PAID_ROLLS,
   PAID_ROLL_COST,
-  MENUS,
   PRICE_RANGES,
   SITUATIONS,
   STARVE_BONUS,
   STARVE_CHANCE,
   filterMenus,
+  findMenu,
   type Category,
   type Menu,
   type PriceRange,
   type Situation,
 } from "../menus";
-import { rangeLabel, won } from "../format";
+import { mapSearchUrl, priceText, rangeLabel, won } from "../format";
+import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
 import { chargeCredits, clearMyRolls, spinRoll } from "../_actions/rolls";
 import { logout } from "../_actions/auth";
@@ -30,11 +32,16 @@ import { HistoryModal } from "./HistoryModal";
 import { DopamineFlow } from "./DopamineFlow";
 import { FoodBackdrop } from "./FoodBackdrop";
 import { Footer } from "./Footer";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useLang } from "./LangProvider";
 
-type Result = { kind: "menu"; menu: Menu; comment: string } | { kind: "starve" };
+type Result = { kind: "menu"; menu: Menu; comment: L10n } | { kind: "starve" };
 type Step = 1 | 2 | 3;
+/** 룰렛 한 칸. null 은 "굶는다" 칸이다. 이름은 그릴 때 언어에 맞춰 붙인다. */
+type WheelItem = Menu | null;
 
-const STARVE_LABEL = "굶는다";
+// DB 기록에는 언어와 상관없이 한국어 이름으로 남긴다.
+const STARVE_RECORD = "굶는다";
 const WHEEL_SIZE = 8;
 
 function pickRandom<T>(list: T[]): T {
@@ -54,16 +61,15 @@ function shuffle<T>(list: T[]): T[] {
 function buildWheel(pool: Menu[], winner: Menu | null, starve: boolean) {
   const others = shuffle(winner ? pool.filter((m) => m !== winner) : pool);
   const size = Math.min(WHEEL_SIZE, Math.max(pool.length, starve ? 2 : 1));
-  const picked = others.slice(0, winner ? size - 1 : size);
-  const slices: WheelSlice[] = picked.map((m) => ({ label: m.name, starve: false }));
-  const index = Math.floor(Math.random() * (slices.length + (winner ? 1 : 0)));
-  if (winner) slices.splice(index, 0, { label: winner.name, starve: false });
+  const items: WheelItem[] = others.slice(0, winner ? size - 1 : size);
+  const index = Math.floor(Math.random() * (items.length + (winner ? 1 : 0)));
+  if (winner) items.splice(index, 0, winner);
   if (starve) {
-    const i = Math.floor(Math.random() * slices.length);
-    slices[i] = { label: STARVE_LABEL, starve: true };
-    return { slices, index: i };
+    const i = Math.floor(Math.random() * items.length);
+    items[i] = null;
+    return { items, index: i };
   }
-  return { slices, index };
+  return { items, index };
 }
 
 type Props = {
@@ -75,6 +81,7 @@ type Props = {
 };
 
 export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) {
+  const { lang, t } = useLang();
   const [wallet, setWallet] = useState(initialWallet);
   const [history, setHistory] = useState(initialHistory);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +90,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
   const [range, setRange] = useState<PriceRange>("any");
   const [situation, setSituation] = useState<Situation>("저녁");
   const [category, setCategory] = useState<Category | "전체">("전체");
-  const [slices, setSlices] = useState<WheelSlice[]>([]);
+  const [wheel, setWheel] = useState<WheelItem[]>([]);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -98,6 +105,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     const list = timers.current;
     return () => list.forEach(clearTimeout);
   }, []);
+
+  const slices = useMemo<WheelSlice[]>(
+    () => wheel.map((m) => (m ? { label: m.label[lang], starve: false } : { label: t("starve"), starve: true })),
+    [wheel, lang, t],
+  );
 
   const pool = useMemo(() => filterMenus(range, situation, category), [range, situation, category]);
   const countsByCategory = useMemo(() => {
@@ -119,14 +131,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     setSituation(nextSituation);
     setCategory("전체");
     setResult(null);
-    setSlices(buildWheel(filterMenus(range, nextSituation, "전체"), null, false).slices);
+    setWheel(buildWheel(filterMenus(range, nextSituation, "전체"), null, false).items);
     setStep(3);
   }
 
   function changeCategory(c: Category | "전체") {
     setCategory(c);
     setResult(null);
-    setSlices(buildWheel(filterMenus(range, situation, c), null, false).slices);
+    setWheel(buildWheel(filterMenus(range, situation, c), null, false).items);
   }
 
   function restart() {
@@ -155,18 +167,18 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
       setSpinning(false);
       if (res?.wallet) setWallet(res.wallet);
       if (res?.reason === "payment") setPayOpen(true);
-      else setError(res?.message ?? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      else setError(res?.message ?? t("err.network"));
       return;
     }
 
     setWallet(res.wallet);
     const starve = res.starve;
-    const winner = res.starve ? null : (pool.find((m) => m.name === res.menuName) ?? MENUS.find((m) => m.name === res.menuName)!);
+    const winner = res.starve ? null : (pool.find((m) => m.name === res.menuName) ?? findMenu(res.menuName)!);
     const final: Result = winner ? { kind: "menu", menu: winner, comment: pickRandom(COMMENTS) } : { kind: "starve" };
     setHistory((list) => [
       {
         at: Date.now(),
-        name: winner?.name ?? STARVE_LABEL,
+        name: winner?.name ?? STARVE_RECORD,
         category: winner?.category ?? null,
         price: winner?.price ?? 0,
         situation,
@@ -176,15 +188,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
       ...list,
     ]);
 
-    const wheel = buildWheel(pool, winner, starve);
-    setSlices(wheel.slices);
-    setRotation((r) => nextRotation(r, wheel.index, wheel.slices.length));
+    const next = buildWheel(pool, winner, starve);
+    setWheel(next.items);
+    setRotation((r) => nextRotation(r, next.index, next.items.length));
 
     timers.current.push(
       setTimeout(() => {
         setResult(final);
         setSpinning(false);
-        lastName.current = winner?.name ?? STARVE_LABEL;
+        lastName.current = winner?.name ?? STARVE_RECORD;
       }, SPIN_MS + 150),
     );
   }
@@ -198,7 +210,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
       if (res.ok) setPayOpen(false);
       else setError(res.message ?? null);
     } catch {
-      setError("결제 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+      setError(t("err.payment"));
     } finally {
       setPaying(false);
     }
@@ -206,14 +218,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
   // 도파민 모드도 어두운 화면을 쓰므로 굶는다 화면과 같은 다크 스타일을 공유한다.
   const starving = dopamine || result?.kind === "starve";
+  const situationLabel = SITUATIONS.find((s) => s.id === situation);
 
-  let spinLabel = "룰렛 돌리기";
-  if (spinning) spinLabel = "두구두구두구...";
-  else if (empty) spinLabel = "조건에 맞는 메뉴가 없어요";
-  else if (soldOut) spinLabel = "오늘은 여기까지! 내일 다시 만나요";
-  else if (needsPayment) spinLabel = `크래딧 충전하고 돌리기 (${won(CHARGE_AMOUNT)}원)`;
-  else if (freeLeft === 0) spinLabel = `${won(PAID_ROLL_COST)} 크래딧으로 돌리기`;
-  else if (result) spinLabel = "한 번 더 돌리기";
+  let spinLabel = t("spin.go");
+  if (spinning) spinLabel = t("spin.spinning");
+  else if (empty) spinLabel = t("err.noMenu");
+  else if (soldOut) spinLabel = t("err.soldOut");
+  else if (needsPayment) spinLabel = t("spin.charge", { price: priceText(CHARGE_AMOUNT, lang) });
+  else if (freeLeft === 0) spinLabel = t("spin.paid", { n: won(PAID_ROLL_COST) });
+  else if (result) spinLabel = t("spin.again");
 
   const chip = (active: boolean) =>
     active
@@ -230,11 +243,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
   return (
     <main
-      className={`relative isolate flex min-h-screen flex-col items-center justify-center p-4 transition-colors duration-500 sm:p-6 ${
+      className={`relative isolate flex min-h-screen flex-col items-center justify-center p-4 pt-20 transition-colors duration-500 sm:p-6 sm:pt-20 ${
         dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-transparent"
       }`}
     >
       {!starving && <FoodBackdrop />}
+      <LanguageSwitcher dark={starving} />
 
       <section
         className={`relative z-10 w-full max-w-xl rounded-[32px] border p-5 text-center transition-colors duration-500 sm:p-10 ${
@@ -246,7 +260,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
         }`}
       >
         <div className="mb-4 flex items-center justify-between gap-2 text-sm">
-          <span className="truncate font-semibold">👋 {nickname}님</span>
+          <span className="truncate font-semibold">{t("app.hello", { name: nickname })}</span>
           <form action={logout}>
             <button
               type="submit"
@@ -255,45 +269,43 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                 starving ? "hover:text-zinc-200" : "hover:text-zinc-900"
               }`}
             >
-              로그아웃
+              {t("app.logout")}
             </button>
           </form>
         </div>
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>
-        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">
-          오늘도 수고한 당신을 위한 저녁 메뉴
-        </h1>
+        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">{t("app.heading")}</h1>
 
         {dopamine && <DopamineFlow onExit={() => setDopamine(false)} />}
 
         {!dopamine && (
-        <ol className="mt-6 flex items-center justify-center gap-2 text-xs font-medium" aria-label="진행 단계">
-          {["가격대", "상황", "룰렛"].map((label, i) => {
-            const n = (i + 1) as Step;
-            const active = step === n;
-            const done = step > n;
-            return (
-              <li key={label} className="flex items-center gap-2">
-                {i > 0 && <span className="h-px w-5 bg-zinc-300" aria-hidden="true" />}
-                <span
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
-                    active ? chip(true) : done ? "text-zinc-500" : "text-zinc-400"
-                  }`}
-                  aria-current={active ? "step" : undefined}
-                >
-                  <span>{done ? "✓" : n}</span>
-                  {label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+          <ol className="mt-6 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
+            {(["step.price", "step.situation", "step.roulette"] as const).map((key, i) => {
+              const n = (i + 1) as Step;
+              const active = step === n;
+              const done = step > n;
+              return (
+                <li key={key} className="flex items-center gap-2">
+                  {i > 0 && <span className="h-px w-5 bg-zinc-300" aria-hidden="true" />}
+                  <span
+                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                      active ? chip(true) : done ? "text-zinc-500" : "text-zinc-400"
+                    }`}
+                    aria-current={active ? "step" : undefined}
+                  >
+                    <span>{done ? "✓" : n}</span>
+                    {t(key)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         )}
 
         {!dopamine && step === 1 && (
           <div className="menu-pop mt-6">
-            <h2 className="text-lg font-bold">가격대를 골라주세요</h2>
-            <p className="mt-1 text-sm text-zinc-500">1인 기준 예상 가격이에요.</p>
+            <h2 className="text-lg font-bold">{t("app.pickPrice")}</h2>
+            <p className="mt-1 text-sm text-zinc-500">{t("app.perPerson")}</p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {PRICE_RANGES.map((r) => (
                 <button
@@ -305,8 +317,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                   }}
                   className={optionCard}
                 >
-                  <p className="text-base font-bold">{r.label}</p>
-                  <p className="mt-1 text-xs text-zinc-500">{r.hint}</p>
+                  <p className="text-base font-bold">{r.label[lang]}</p>
+                  <p className="mt-1 text-xs text-zinc-500">{r.hint[lang]}</p>
                 </button>
               ))}
               <button
@@ -314,8 +326,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                 onClick={() => setDopamine(true)}
                 className="dopamine-glow col-span-2 rounded-2xl border border-red-700 bg-red-600 px-4 py-4 text-center text-white transition hover:-translate-y-0.5 hover:bg-red-500"
               >
-                <p className="text-lg font-black">🔥 도파민 🔥</p>
-                <p className="mt-1 text-xs text-red-100">전국 랜덤 지역 + 음식, 먹고 인증까지!</p>
+                <p className="text-lg font-black">{t("app.dopamine")}</p>
+                <p className="mt-1 text-xs text-red-100">{t("app.dopamineHint")}</p>
               </button>
             </div>
           </div>
@@ -323,8 +335,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
         {!dopamine && step === 2 && (
           <div className="menu-pop mt-6">
-            <h2 className="text-lg font-bold">어떤 상황인가요?</h2>
-            <p className="mt-1 text-sm text-zinc-500">가격대: {rangeLabel(range)}</p>
+            <h2 className="text-lg font-bold">{t("app.pickSituation")}</h2>
+            <p className="mt-1 text-sm text-zinc-500">{t("app.budget", { range: rangeLabel(range, lang) })}</p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {SITUATIONS.map((s) => {
                 const count = filterMenus(range, s.id, "전체").length;
@@ -337,8 +349,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                     className={`${optionCard} disabled:pointer-events-none disabled:opacity-40`}
                   >
                     <p className="text-2xl">{s.emoji}</p>
-                    <p className="mt-1 text-sm font-bold">{s.id}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500">메뉴 {count}개</p>
+                    <p className="mt-1 text-sm font-bold">{s.label[lang]}</p>
+                    <p className="mt-0.5 text-xs text-zinc-500">{t("app.menuCount", { n: count })}</p>
                   </button>
                 );
               })}
@@ -348,7 +360,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
               onClick={() => setStep(1)}
               className="mt-5 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
             >
-              ← 가격대 다시 고르기
+              {t("app.rePrice")}
             </button>
           </div>
         )}
@@ -356,9 +368,9 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
         {!dopamine && step === 3 && (
           <div className="menu-pop mt-6">
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-              <span className={`rounded-full px-3 py-1 ${chip(false)}`}>💰 {rangeLabel(range)}</span>
+              <span className={`rounded-full px-3 py-1 ${chip(false)}`}>💰 {rangeLabel(range, lang)}</span>
               <span className={`rounded-full px-3 py-1 ${chip(false)}`}>
-                {SITUATIONS.find((s) => s.id === situation)?.emoji} {situation}
+                {situationLabel?.emoji} {situationLabel?.label[lang]}
               </span>
               <button
                 type="button"
@@ -366,7 +378,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                 disabled={spinning}
                 className="rounded-full px-3 py-1 text-zinc-500 underline underline-offset-4 hover:text-zinc-900 disabled:opacity-50"
               >
-                조건 다시 고르기
+                {t("app.restart")}
               </button>
             </div>
 
@@ -374,15 +386,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
               className={`mt-4 grid grid-cols-3 gap-2 rounded-2xl p-3 text-sm ${starving ? "bg-white/5" : "bg-black/[0.03]"}`}
             >
               <div>
-                <p className="text-xs text-zinc-500">무료 남은 횟수</p>
+                <p className="text-xs text-zinc-500">{t("app.freeLeft")}</p>
                 <p className="mt-1 font-bold">{`${freeLeft} / ${FREE_ROLLS}`}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">유료 남은 횟수</p>
+                <p className="text-xs text-zinc-500">{t("app.paidLeft")}</p>
                 <p className="mt-1 font-bold">{`${paidLeft} / ${MAX_PAID_ROLLS}`}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">보유 크래딧</p>
+                <p className="text-xs text-zinc-500">{t("app.credits")}</p>
                 <p className="mt-1 font-bold">{won(wallet.credits)}</p>
               </div>
             </div>
@@ -398,7 +410,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                     onClick={() => changeCategory(c)}
                     className={`rounded-full px-3 py-1.5 text-sm transition disabled:opacity-40 ${chip(category === c)}`}
                   >
-                    {c}
+                    {CATEGORY_LABEL[c][lang]}
                   </button>
                 );
               })}
@@ -406,9 +418,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
             <div className="mt-6">
               {empty ? (
-                <div className="rounded-3xl bg-black/[0.03] px-4 py-12 text-sm text-zinc-500">
-                  이 조건에 맞는 메뉴가 없어요. 카테고리나 가격대를 바꿔보세요.
-                </div>
+                <div className="rounded-3xl bg-black/[0.03] px-4 py-12 text-sm text-zinc-500">{t("app.empty")}</div>
               ) : (
                 <Wheel slices={slices} rotation={rotation} />
               )}
@@ -419,21 +429,30 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                 <div className="menu-pop mt-6 rounded-3xl bg-[#f8f5f0] px-4 py-6">
                   <div className="text-5xl">{result.menu.emoji}</div>
                   <span className="mt-3 inline-block rounded-full bg-zinc-900 px-3 py-1 text-xs font-medium text-white">
-                    {result.menu.category}
+                    {CATEGORY_LABEL[result.menu.category][lang]}
                   </span>
-                  <p className="mt-3 text-3xl font-extrabold break-keep sm:text-4xl">{result.menu.name}</p>
+                  <p className="mt-3 text-3xl font-extrabold break-keep sm:text-4xl">{result.menu.label[lang]}</p>
+                  {lang !== "ko" && (
+                    // 외국인이 식당에서 그대로 보여줄 수 있게 한국어 이름을 크게 함께 보여준다.
+                    <div className="mx-auto mt-3 inline-block rounded-2xl border border-dashed border-zinc-300 bg-white px-4 py-2">
+                      <p className="text-[11px] text-zinc-500">{t("app.showStaff")}</p>
+                      <p lang="ko" className="text-xl font-bold">
+                        {result.menu.name}
+                      </p>
+                    </div>
+                  )}
                   <p className="mt-3 text-lg font-semibold text-orange-600">
-                    예상 가격 약 {won(result.menu.price)}원
-                    <span className="ml-1 text-xs font-normal text-zinc-500">(1인 기준)</span>
+                    {t("app.estPrice", { price: priceText(result.menu.price, lang) })}
+                    <span className="ml-1 text-xs font-normal text-zinc-500">{t("app.perPersonShort")}</span>
                   </p>
-                  <p className="mt-2 text-sm text-zinc-600">{result.comment}</p>
+                  <p className="mt-2 text-sm text-zinc-600">{result.comment[lang]}</p>
                   <a
-                    href={`https://map.naver.com/p/search/${encodeURIComponent(result.menu.name)}`}
+                    href={mapSearchUrl(result.menu.name, lang)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-3 inline-block text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
                   >
-                    근처 {result.menu.name} 맛집 찾기
+                    {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
                 </div>
               )}
@@ -442,11 +461,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                 <div className="menu-pop mt-6 rounded-3xl bg-black/30 px-4 py-6">
                   <SkullIcon />
                   <span className="mt-3 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-zinc-900">
-                    +{won(STARVE_BONUS)} 크래딧 보너스!
+                    {t("app.starveBonus", { n: won(STARVE_BONUS) })}
                   </span>
-                  <p className="mt-3 text-4xl font-extrabold">{STARVE_LABEL}</p>
-                  <p className="mt-3 text-lg font-semibold text-zinc-300">예상 가격 0원</p>
-                  <p className="mt-2 text-sm text-zinc-400">오늘은 공복의 날… 대신 보너스 크래딧을 드려요.</p>
+                  <p className="mt-3 text-4xl font-extrabold">{t("starve")}</p>
+                  <p className="mt-3 text-lg font-semibold text-zinc-300">{t("app.zeroPrice")}</p>
+                  <p className="mt-2 text-sm text-zinc-400">{t("app.starveText")}</p>
                 </div>
               )}
             </div>
@@ -468,27 +487,33 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
             )}
 
             <p className="mt-3 text-xs leading-5 text-zinc-500">
-              후보 메뉴 {pool.length}개 · 하루 무료 {FREE_ROLLS}회, 이후 1회당 {won(PAID_ROLL_COST)}원 (최대{" "}
-              {MAX_PAID_ROLLS}회 {won(PAID_ROLL_COST * MAX_PAID_ROLLS)}원까지)
+              {t("app.footnote1", {
+                count: pool.length,
+                free: FREE_ROLLS,
+                cost: priceText(PAID_ROLL_COST, lang),
+                max: MAX_PAID_ROLLS,
+                total: priceText(PAID_ROLL_COST * MAX_PAID_ROLLS, lang),
+              })}
               <br />
-              횟수는 매일 자정(한국시간)에 다시 채워져요 · 크래딧은 그대로 남아요
+              {t("app.footnote2")}
               <br />
-              굶는다 {Math.round(STARVE_CHANCE * 100)}% 확률 · 당첨 시 {won(STARVE_BONUS)} 크래딧 보너스
+              {t("app.footnote3", { pct: Math.round(STARVE_CHANCE * 100), bonus: won(STARVE_BONUS) })}
             </p>
           </div>
         )}
 
         {!dopamine && (
-        <button
-          type="button"
-          onClick={() => setHistoryOpen(true)}
-          disabled={spinning}
-          className={`mt-8 w-full rounded-full border px-6 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-            starving ? "border-white/20 hover:bg-white/10" : "border-zinc-900/15 hover:bg-black/5"
-          }`}
-        >
-          📜 내 룰렛 기록 보기{history.length > 0 ? ` (${history.length})` : ""}
-        </button>
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            disabled={spinning}
+            className={`mt-8 w-full rounded-full border px-6 py-3 text-sm font-semibold transition disabled:opacity-50 ${
+              starving ? "border-white/20 hover:bg-white/10" : "border-zinc-900/15 hover:bg-black/5"
+            }`}
+          >
+            {t("app.history")}
+            {history.length > 0 ? ` (${history.length})` : ""}
+          </button>
         )}
       </section>
 

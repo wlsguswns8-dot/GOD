@@ -19,6 +19,7 @@ import type { Wallet } from "../account";
 import { db } from "../_lib/db";
 import { getViewer } from "../_lib/session";
 import { loadWallet, saveWallet } from "../_lib/wallet";
+import { serverT } from "../_lib/lang";
 
 export type SpinResult =
   | { ok: true; wallet: Wallet; starve: true }
@@ -43,7 +44,7 @@ export async function spinRoll(input: {
   exclude: string | null;
 }): Promise<SpinResult> {
   const viewer = await getViewer();
-  if (viewer?.kind !== "user") return { ok: false, wallet: null, reason: "auth", message: "다시 로그인해 주세요." };
+  if (viewer?.kind !== "user") return { ok: false, wallet: null, reason: "auth", message: await serverT("err.relogin") };
 
   // 서버 액션은 누구나 직접 호출할 수 있으므로 값을 다시 검사한다.
   const valid =
@@ -51,8 +52,9 @@ export async function spinRoll(input: {
     SITUATIONS.some((s) => s.id === input.situation) &&
     (input.category === "전체" || CATEGORIES.includes(input.category));
   const pool = valid ? filterMenus(input.range, input.situation, input.category) : [];
-  if (pool.length === 0) return { ok: false, wallet: null, reason: "invalid", message: "조건에 맞는 메뉴가 없어요." };
+  if (pool.length === 0) return { ok: false, wallet: null, reason: "invalid", message: await serverT("err.noMenu") };
 
+  const [soldOutMsg, noCreditsMsg] = await Promise.all([serverT("err.soldOut"), serverT("err.noCredits")]);
   const sql = await db();
   return sql.begin(async (tx): Promise<SpinResult> => {
     const wallet = await loadWallet(tx, viewer.id, true);
@@ -60,9 +62,9 @@ export async function spinRoll(input: {
     if (wallet.freeUsed < FREE_ROLLS) {
       next.freeUsed += 1;
     } else if (wallet.paidUsed >= MAX_PAID_ROLLS) {
-      return { ok: false, wallet, reason: "soldOut", message: "오늘은 여기까지! 내일 다시 만나요." };
+      return { ok: false, wallet, reason: "soldOut", message: soldOutMsg };
     } else if (wallet.credits < PAID_ROLL_COST) {
-      return { ok: false, wallet, reason: "payment", message: "크래딧이 부족해요." };
+      return { ok: false, wallet, reason: "payment", message: noCreditsMsg };
     } else {
       next.paidUsed += 1;
       next.credits -= PAID_ROLL_COST;
@@ -86,12 +88,13 @@ export async function spinRoll(input: {
 /** 모의 결제로 크래딧을 충전한다. 실제 결제대행사를 붙일 때는 여기서 결제 승인을 확인한 뒤 충전한다. */
 export async function chargeCredits(): Promise<ChargeResult> {
   const viewer = await getViewer();
-  if (viewer?.kind !== "user") return { ok: false, wallet: null, message: "다시 로그인해 주세요." };
+  if (viewer?.kind !== "user") return { ok: false, wallet: null, message: await serverT("err.relogin") };
 
+  const limitMsg = await serverT("err.chargeLimit");
   const sql = await db();
   return sql.begin(async (tx): Promise<ChargeResult> => {
     const wallet = await loadWallet(tx, viewer.id, true);
-    if (wallet.charges >= MAX_PAID_ROLLS) return { ok: false, wallet, message: "오늘 결제 한도에 도달했어요." };
+    if (wallet.charges >= MAX_PAID_ROLLS) return { ok: false, wallet, message: limitMsg };
     const next = { ...wallet, charges: wallet.charges + 1, credits: wallet.credits + CHARGE_AMOUNT };
     await saveWallet(tx, viewer.id, next);
     return { ok: true, wallet: next };

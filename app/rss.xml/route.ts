@@ -38,7 +38,7 @@ function dailyItem(daysAgo: number, now: number) {
 
   const h = hash(key);
   const menu = DINNER_MENUS[h % DINNER_MENUS.length];
-  const comment = COMMENTS[(h >>> 8) % COMMENTS.length];
+  const comment = COMMENTS[(h >>> 8) % COMMENTS.length].ko;
   // 그날 한국 시간 0시에 올라간 것으로 표시한다.
   const pubDate = new Date(Date.UTC(y, m - 1, d) - KST_OFFSET_MS);
 

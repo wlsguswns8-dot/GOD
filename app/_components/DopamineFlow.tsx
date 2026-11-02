@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { REGIONS, type Region } from "../regions";
-import { addProof, parseProofs, useProofsRaw } from "../wallet";
-import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./Wheel";
+import { REGIONS, type Region, type RegionFood } from "../regions";
+import { DATE_LOCALE, type Lang } from "../i18n";
+import { mapSearchUrl } from "../format";
+import { addProof, parseProofs, useProofsRaw, type Proof } from "../wallet";
+import { SPIN_MS, Wheel, nextRotation } from "./Wheel";
+import { useLang } from "./LangProvider";
 
 type Stage = "ready" | "spin" | "proof";
-type Pick = { region: Region; food: Region["foods"][number] };
+type Pick = { region: Region; food: RegionFood };
 
-const SLICES: WheelSlice[] = REGIONS.map((r) => ({ label: r.id, starve: false }));
 const FOOD_DELAY_MS = 900;
 
 function pickRandom<T>(list: T[]): T {
@@ -35,11 +37,24 @@ async function shrinkPhoto(file: File, max = 720): Promise<string> {
   }
 }
 
-function formatTime(at: number) {
-  return new Date(at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+function formatTime(at: number, lang: Lang) {
+  return new Date(at).toLocaleString(DATE_LOCALE[lang], {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** 인증샷에는 한국어 이름이 저장돼 있으니 지금 언어 이름으로 바꿔 보여준다. */
+function proofLabels(p: Proof, lang: Lang) {
+  const region = REGIONS.find((r) => r.id === p.region);
+  const food = region?.foods.find((f) => f.name.ko === p.food);
+  return { region: region?.short[lang] ?? p.region, food: food?.name[lang] ?? p.food };
 }
 
 export function DopamineFlow({ onExit }: { onExit: () => void }) {
+  const { lang, t } = useLang();
   const [stage, setStage] = useState<Stage>("ready");
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
@@ -55,6 +70,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
 
   const proofsRaw = useProofsRaw();
   const proofs = useMemo(() => parseProofs(proofsRaw), [proofsRaw]);
+  const slices = useMemo(() => REGIONS.map((r) => ({ label: r.short[lang], starve: false })), [lang]);
 
   useEffect(() => {
     const list = timers.current;
@@ -103,7 +119,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
     try {
       setPhoto(await shrinkPhoto(file));
     } catch {
-      setError("이 사진은 열 수 없어요. JPG나 PNG 사진으로 다시 올려주세요.");
+      setError(t("dop.badPhoto"));
     } finally {
       setLoadingPhoto(false);
     }
@@ -111,9 +127,10 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
 
   function submitProof() {
     if (!photo || !pick) return;
-    const ok = addProof({ at: Date.now(), region: pick.region.id, food: pick.food.name, photo });
+    // 언어를 바꿔도 다시 찾을 수 있도록 한국어 이름으로 저장한다.
+    const ok = addProof({ at: Date.now(), region: pick.region.id, food: pick.food.name.ko, photo });
     if (ok) setSaved(true);
-    else setError("저장 공간이 부족해서 인증샷을 저장하지 못했어요.");
+    else setError(t("dop.noSpace"));
   }
 
   if (stage === "ready") {
@@ -121,25 +138,23 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
       <div className="menu-pop mt-8">
         <p className="text-xs font-black uppercase tracking-[0.4em] text-red-500">dopamine mode</p>
         <p className="dopamine-shout mt-4 text-6xl font-black leading-tight text-red-600 break-keep sm:text-7xl">
-          준비됐어?!!
+          {t("dop.ready")}
         </p>
-        <p className="mt-5 text-lg font-extrabold text-red-500 break-keep">심장 터질 준비 됐지?! 🔥🔥🔥</p>
-        <p className="mt-2 text-sm font-semibold text-red-300/80 break-keep">
-          전국 어디로 튈지 아무도 몰라! 룰렛이 고른 지역, 룰렛이 고른 음식, 무조건 먹고 인증까지 간다!!!
-        </p>
+        <p className="mt-5 text-lg font-extrabold text-red-500 break-keep">{t("dop.heart")}</p>
+        <p className="mt-2 text-sm font-semibold text-red-300/80 break-keep">{t("dop.desc")}</p>
         <button
           type="button"
           onClick={() => setStage("spin")}
           className="dopamine-glow mt-8 w-full animate-pulse rounded-full bg-red-600 px-6 py-5 text-2xl font-black text-white transition hover:scale-[1.02] hover:bg-red-500"
         >
-          가자아아아!!! 🔥
+          {t("dop.go")}
         </button>
         <button
           type="button"
           onClick={onExit}
           className="mt-4 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
         >
-          ← 무서워요, 돌아갈래요
+          {t("dop.scared")}
         </button>
       </div>
     );
@@ -148,34 +163,41 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
   if (stage === "spin") {
     return (
       <div className="menu-pop mt-6">
-        <h2 className="text-2xl font-black text-red-500">🇰🇷 전국 랜덤 룰렛</h2>
-        <p className="mt-1 text-sm text-zinc-400">17개 시·도 중 오늘의 목적지는?!</p>
+        <h2 className="text-2xl font-black text-red-500">{t("dop.wheelTitle")}</h2>
+        <p className="mt-1 text-sm text-zinc-400">{t("dop.wheelSub")}</p>
 
         <div className="mt-6 rounded-full bg-red-600/10 p-2">
-          <Wheel slices={SLICES} rotation={rotation} pointerClassName="border-t-red-500" />
+          <Wheel slices={slices} rotation={rotation} pointerClassName="border-t-red-500" />
         </div>
 
         <div aria-live="polite">
           {showRegion && pick && (
             <div className="menu-pop mt-6 rounded-3xl border border-red-600/40 bg-red-950/60 px-4 py-6">
-              <p className="text-xs font-bold uppercase tracking-[0.3em] text-red-400">오늘의 지역</p>
-              <p className="dopamine-shout mt-2 text-4xl font-black text-red-500 break-keep">📍 {pick.region.name}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-red-400">{t("dop.region")}</p>
+              <p className="dopamine-shout mt-2 text-4xl font-black text-red-500 break-keep">
+                📍 {pick.region.name[lang]}
+              </p>
               {showFood ? (
                 <div className="menu-pop mt-5 rounded-2xl bg-white/5 px-4 py-5">
                   <p className="text-5xl">{pick.food.emoji}</p>
-                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.3em] text-zinc-400">먹어야 할 음식</p>
-                  <p className="mt-1 text-3xl font-extrabold text-white break-keep">{pick.food.name}</p>
+                  <p className="mt-2 text-xs font-bold uppercase tracking-[0.3em] text-zinc-400">{t("dop.mustEat")}</p>
+                  <p className="mt-1 text-3xl font-extrabold text-white break-keep">{pick.food.name[lang]}</p>
+                  {lang !== "ko" && (
+                    <p lang="ko" className="mt-2 text-lg font-bold text-red-200">
+                      {pick.food.name.ko}
+                    </p>
+                  )}
                   <a
-                    href={`https://map.naver.com/p/search/${encodeURIComponent(`${pick.region.id} ${pick.food.name}`)}`}
+                    href={mapSearchUrl(`${pick.region.id} ${pick.food.name.ko}`, lang)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-3 inline-block text-sm text-zinc-400 underline underline-offset-4 hover:text-white"
                   >
-                    {pick.region.id} {pick.food.name} 맛집 찾기
+                    {t("dop.find", { region: pick.region.short[lang], food: pick.food.name[lang] })}
                   </a>
                 </div>
               ) : (
-                <p className="mt-5 animate-pulse text-lg font-bold text-red-300">음식 고르는 중... 🥁</p>
+                <p className="mt-5 animate-pulse text-lg font-bold text-red-300">{t("dop.picking")}</p>
               )}
             </div>
           )}
@@ -188,14 +210,14 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
               onClick={goToProof}
               className="dopamine-glow mt-6 w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white transition hover:bg-red-500"
             >
-              📸 먹고 인증샷 찍으러 가기
+              {t("dop.toProof")}
             </button>
             <button
               type="button"
               onClick={spin}
               className="mt-3 w-full rounded-full border border-white/20 px-6 py-3 text-sm font-semibold text-zinc-200 transition hover:bg-white/10"
             >
-              한 번 더 돌리기
+              {t("spin.again")}
             </button>
           </>
         ) : (
@@ -205,7 +227,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
             disabled={spinning || showRegion}
             className="dopamine-glow mt-6 w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white transition hover:bg-red-500 disabled:opacity-60"
           >
-            {spinning || showRegion ? "두구두구두구... 🔥" : "돌려!!! 🔥"}
+            {spinning || showRegion ? `${t("spin.spinning")} 🔥` : t("dop.spin")}
           </button>
         )}
 
@@ -215,7 +237,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
           disabled={spinning}
           className="mt-4 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-300 disabled:opacity-50"
         >
-          ← 처음으로
+          {t("dop.homeBack")}
         </button>
       </div>
     );
@@ -224,13 +246,13 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
   // stage === "proof"
   return (
     <div className="menu-pop mt-6">
-      <h2 className="text-2xl font-black text-red-500">📸 인증샷 타임!</h2>
+      <h2 className="text-2xl font-black text-red-500">{t("dop.proofTitle")}</h2>
       {pick && (
         <p className="mt-2 text-sm text-zinc-300 break-keep">
           <span className="font-bold text-white">
-            {pick.region.id} {pick.food.name}
+            {pick.region.short[lang]} {pick.food.name[lang]}
           </span>
-          , 먹었으면 증거를 보여줘!
+          {t("dop.proofAsk")}
         </p>
       )}
 
@@ -246,18 +268,18 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
       {photo ? (
         <div className="relative mt-5 overflow-hidden rounded-3xl border border-red-600/40">
           {/* eslint-disable-next-line @next/next/no-img-element -- 사용자가 올린 data URL이라 next/image 최적화 대상이 아니다 */}
-          <img src={photo} alt="내가 먹은 음식 인증샷" className="w-full object-cover" />
+          <img src={photo} alt={t("dop.photoAlt")} className="w-full object-cover" />
           {pick && (
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 text-left">
               <p className="text-lg font-black text-white">
-                {pick.food.emoji} {pick.food.name}
+                {pick.food.emoji} {pick.food.name[lang]}
               </p>
-              <p className="text-xs text-zinc-300">📍 {pick.region.name}</p>
+              <p className="text-xs text-zinc-300">📍 {pick.region.name[lang]}</p>
             </div>
           )}
           {saved && (
             <div className="absolute right-4 top-4 rotate-12 rounded-xl border-4 border-red-600 bg-black/40 px-3 py-1 text-xl font-black text-red-500">
-              인증 완료!
+              {t("dop.done")}
             </div>
           )}
         </div>
@@ -269,7 +291,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
           className="mt-5 flex w-full flex-col items-center justify-center rounded-3xl border-2 border-dashed border-red-600/60 bg-red-950/30 px-4 py-14 text-red-300 transition hover:bg-red-950/60 disabled:opacity-60"
         >
           <span className="text-5xl">📷</span>
-          <span className="mt-3 font-bold">{loadingPhoto ? "사진 불러오는 중..." : "사진 찍기 / 앨범에서 고르기"}</span>
+          <span className="mt-3 font-bold">{loadingPhoto ? t("dop.loadingPhoto") : t("dop.pickPhoto")}</span>
         </button>
       )}
 
@@ -283,7 +305,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
             disabled={loadingPhoto}
             className="flex-1 rounded-full border border-white/20 px-4 py-3 text-sm font-semibold text-zinc-200 hover:bg-white/10 disabled:opacity-50"
           >
-            다시 고르기
+            {t("dop.repick")}
           </button>
           <button
             type="button"
@@ -291,7 +313,7 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
             disabled={loadingPhoto}
             className="dopamine-glow flex-1 rounded-full bg-red-600 px-4 py-3 font-black text-white hover:bg-red-500 disabled:opacity-50"
           >
-            인증 완료하기 🔥
+            {t("dop.submit")}
           </button>
         </div>
       )}
@@ -303,14 +325,14 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
             onClick={onExit}
             className="flex-1 rounded-full border border-white/20 px-4 py-3 text-sm font-semibold text-zinc-200 hover:bg-white/10"
           >
-            처음으로
+            {t("dop.home")}
           </button>
           <button
             type="button"
             onClick={again}
             className="dopamine-glow flex-1 rounded-full bg-red-600 px-4 py-3 font-black text-white hover:bg-red-500"
           >
-            한 번 더 도파민 🔥
+            {t("dop.more")}
           </button>
         </div>
       )}
@@ -321,26 +343,33 @@ export function DopamineFlow({ onExit }: { onExit: () => void }) {
           onClick={() => setStage("spin")}
           className="mt-4 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
         >
-          ← 룰렛으로 돌아가기
+          {t("dop.backToWheel")}
         </button>
       )}
 
       {proofs.length > 0 && (
         <div className="mt-8 text-left">
-          <p className="text-sm font-bold text-zinc-300">🏆 나의 도파민 인증 기록</p>
+          <p className="text-sm font-bold text-zinc-300">{t("dop.records")}</p>
           <ul className="mt-3 grid grid-cols-3 gap-2">
-            {proofs.map((p) => (
-              <li key={p.at} className="overflow-hidden rounded-xl bg-white/5">
-                {/* eslint-disable-next-line @next/next/no-img-element -- 저장된 data URL 사진 */}
-                <img src={p.photo} alt={`${p.region} ${p.food} 인증샷`} className="aspect-square w-full object-cover" />
-                <div className="p-1.5">
-                  <p className="truncate text-xs font-bold text-zinc-200">{p.food}</p>
-                  <p className="truncate text-[10px] text-zinc-500">
-                    {p.region} · {formatTime(p.at)}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {proofs.map((p) => {
+              const labels = proofLabels(p, lang);
+              return (
+                <li key={p.at} className="overflow-hidden rounded-xl bg-white/5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 저장된 data URL 사진 */}
+                  <img
+                    src={p.photo}
+                    alt={t("dop.proofImgAlt", labels)}
+                    className="aspect-square w-full object-cover"
+                  />
+                  <div className="p-1.5">
+                    <p className="truncate text-xs font-bold text-zinc-200">{labels.food}</p>
+                    <p className="truncate text-[10px] text-zinc-500">
+                      {labels.region} · {formatTime(p.at, lang)}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

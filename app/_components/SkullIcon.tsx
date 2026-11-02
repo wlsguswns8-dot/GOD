@@ -1,6 +1,6 @@
 export function SkullIcon({ className = "h-28 w-28" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" className={`skull mx-auto ${className}`} role="img" aria-label="해골">
+    <svg viewBox="0 0 120 120" className={`skull mx-auto ${className}`} aria-hidden="true">
       <path
         d="M60 8C33 8 14 27 14 53c0 15 7 27 18 34v13c0 5 4 9 9 9h38c5 0 9-4 9-9V87c11-7 18-19 18-34C106 27 87 8 60 8Z"
         fill="#f4f4f5"

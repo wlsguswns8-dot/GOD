@@ -12,6 +12,8 @@ import {
 import { adminLogin, checkNickname, checkUsername, login, signup } from "../_actions/auth";
 import { FoodBackdrop } from "./FoodBackdrop";
 import { Footer } from "./Footer";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useLang } from "./LangProvider";
 
 type Mode = "home" | "login" | "signup" | "admin";
 /** 중복확인 결과. 확인한 값과 지금 입력값이 다르면 다시 확인해야 한다. */
@@ -43,42 +45,44 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
 }
 
 export function AuthScreen() {
+  const { t } = useLang();
   const [mode, setMode] = useState<Mode>("home");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [signedUp, setSignedUp] = useState(false);
   const [loginId, setLoginId] = useState("");
 
   function open(next: Mode) {
-    setNotice(null);
+    setSignedUp(false);
     setMode(next);
   }
 
   return (
-    <main className="relative isolate flex min-h-screen flex-col items-center justify-center p-4 sm:p-6">
+    <main className="relative isolate flex min-h-screen flex-col items-center justify-center p-4 pt-20 sm:p-6 sm:pt-20">
       <FoodBackdrop />
+      <LanguageSwitcher />
 
       <section className="relative z-10 w-full max-w-md rounded-[32px] border border-white/70 bg-white/85 p-5 text-center text-zinc-900 shadow-[0_30px_80px_rgba(60,40,20,0.25)] backdrop-blur-xl sm:p-10">
         <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>
-        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">오늘 저녁 뭐 먹지</h1>
+        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">{t("site.name")}</h1>
 
         {mode === "home" && (
           <div className="menu-pop mt-8 grid gap-3">
-            <p className="mb-2 text-sm text-zinc-500 break-keep">로그인하면 내가 돌린 룰렛 기록이 저장돼요.</p>
+            <p className="mb-2 text-sm text-zinc-500 break-keep">{t("auth.intro")}</p>
             <button type="button" onClick={() => open("login")} className={primary}>
-              로그인
+              {t("auth.login")}
             </button>
             <button
               type="button"
               onClick={() => open("signup")}
               className="w-full rounded-full border border-zinc-900/15 bg-white px-6 py-4 text-lg font-semibold transition hover:bg-black/5"
             >
-              회원가입
+              {t("auth.signup")}
             </button>
             <button
               type="button"
               onClick={() => open("admin")}
               className="mt-2 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
             >
-              🔐 관리자
+              {t("auth.admin")}
             </button>
           </div>
         )}
@@ -86,16 +90,17 @@ export function AuthScreen() {
         {mode === "login" && (
           <LoginForm
             key="login"
-            title="로그인"
+            id="login"
+            title={t("auth.login")}
             action={login}
-            notice={notice}
+            notice={signedUp ? t("auth.signupDone") : null}
             initialId={loginId}
             onBack={() => open("home")}
           />
         )}
 
         {mode === "admin" && (
-          <LoginForm key="admin" title="🔐 관리자 로그인" action={adminLogin} onBack={() => open("home")} />
+          <LoginForm key="admin" id="admin" title={t("auth.adminLogin")} action={adminLogin} onBack={() => open("home")} />
         )}
 
         {mode === "signup" && (
@@ -104,7 +109,7 @@ export function AuthScreen() {
               // 가입이 끝나면 첫 화면으로 돌아가 로그인 창을 띄운다.
               setLoginId(username);
               setMode("login");
-              setNotice("회원가입이 완료됐어요! 로그인해 주세요.");
+              setSignedUp(true);
             }}
             onBack={() => open("home")}
           />
@@ -117,18 +122,21 @@ export function AuthScreen() {
 }
 
 function LoginForm({
+  id,
   title,
   action,
   notice,
   initialId = "",
   onBack,
 }: {
+  id: string;
   title: string;
   action: (formData: FormData) => Promise<ActionResult>;
   notice?: string | null;
   initialId?: string;
   onBack: () => void;
 }) {
+  const { t } = useLang();
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -147,9 +155,9 @@ function LoginForm({
       {notice && (
         <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>
       )}
-      <Field label="아이디" htmlFor={`${title}-id`}>
+      <Field label={t("auth.id")} htmlFor={`${id}-id`}>
         <input
-          id={`${title}-id`}
+          id={`${id}-id`}
           name="username"
           autoComplete="username"
           defaultValue={initialId}
@@ -157,9 +165,9 @@ function LoginForm({
           className={input}
         />
       </Field>
-      <Field label="비밀번호" htmlFor={`${title}-pw`}>
+      <Field label={t("auth.password")} htmlFor={`${id}-pw`}>
         <input
-          id={`${title}-pw`}
+          id={`${id}-pw`}
           name="password"
           type="password"
           autoComplete="current-password"
@@ -170,20 +178,21 @@ function LoginForm({
       </Field>
       <Message result={result} />
       <button type="submit" disabled={pending} className={primary}>
-        {pending ? "확인 중..." : "로그인"}
+        {pending ? t("auth.checking") : t("auth.login")}
       </button>
       <button
         type="button"
         onClick={onBack}
         className="text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
       >
-        ← 처음으로
+        {t("auth.back")}
       </button>
     </form>
   );
 }
 
 function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; onBack: () => void }) {
+  const { t } = useLang();
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
@@ -208,7 +217,7 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
     const localError = kind === "id" ? usernameError(value) : nicknameError(value);
     const set = kind === "id" ? setIdCheck : setNickCheck;
     if (localError) {
-      set({ value, result: { ok: false, message: localError } });
+      set({ value, result: { ok: false, message: t(localError) } });
       return;
     }
     startCheck(async () => {
@@ -233,9 +242,9 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
 
   return (
     <form onSubmit={submit} className="menu-pop mt-8 grid gap-4">
-      <h2 className="text-lg font-bold">회원가입</h2>
+      <h2 className="text-lg font-bold">{t("auth.signup")}</h2>
 
-      <Field label="아이디" htmlFor="signup-id">
+      <Field label={t("auth.id")} htmlFor="signup-id">
         <div className="flex gap-2">
           <input
             id="signup-id"
@@ -243,22 +252,22 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="영문 소문자·숫자·_ 4~20자"
+            placeholder={t("auth.idPlaceholder")}
             required
             className={input}
           />
           <button type="button" onClick={() => check("id")} disabled={checking || !id} className={checkButton}>
-            중복확인
+            {t("auth.checkDup")}
           </button>
         </div>
         {idStatus ? (
           <Message result={idStatus} />
         ) : (
-          id && <p className="mt-2 text-left text-xs text-zinc-500">중복확인을 눌러주세요.</p>
+          id && <p className="mt-2 text-left text-xs text-zinc-500">{t("auth.pressCheck")}</p>
         )}
       </Field>
 
-      <Field label="닉네임" htmlFor="signup-nick">
+      <Field label={t("auth.nickname")} htmlFor="signup-nick">
         <div className="flex gap-2">
           <input
             id="signup-nick"
@@ -266,22 +275,22 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
             autoComplete="nickname"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
-            placeholder="2~12자"
+            placeholder={t("auth.nickPlaceholder")}
             required
             className={input}
           />
           <button type="button" onClick={() => check("nick")} disabled={checking || !nick} className={checkButton}>
-            중복확인
+            {t("auth.checkDup")}
           </button>
         </div>
         {nickStatus ? (
           <Message result={nickStatus} />
         ) : (
-          nick && <p className="mt-2 text-left text-xs text-zinc-500">중복확인을 눌러주세요.</p>
+          nick && <p className="mt-2 text-left text-xs text-zinc-500">{t("auth.pressCheck")}</p>
         )}
       </Field>
 
-      <Field label="비밀번호" htmlFor="signup-pw">
+      <Field label={t("auth.password")} htmlFor="signup-pw">
         <input
           id="signup-pw"
           name="password"
@@ -289,26 +298,24 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="6자 이상"
+          placeholder={t("auth.pwPlaceholder")}
           required
           className={input}
         />
-        {pwError && <Message result={{ ok: false, message: pwError }} />}
+        {pwError && <Message result={{ ok: false, message: t(pwError) }} />}
       </Field>
 
       <Message result={result} />
       <button type="submit" disabled={!canSubmit} className={primary}>
-        {pending ? "가입 중..." : "회원가입"}
+        {pending ? t("auth.signingUp") : t("auth.signup")}
       </button>
-      {(!idOk || !nickOk) && (
-        <p className="-mt-2 text-xs text-zinc-500">아이디와 닉네임 중복확인을 마치면 가입할 수 있어요.</p>
-      )}
+      {(!idOk || !nickOk) && <p className="-mt-2 text-xs text-zinc-500">{t("auth.needChecks")}</p>}
       <button
         type="button"
         onClick={onBack}
         className="text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
       >
-        ← 처음으로
+        {t("auth.back")}
       </button>
     </form>
   );
