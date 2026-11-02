@@ -3,6 +3,7 @@ import type { HistoryEntry } from "./account";
 import type { Category, PriceRange, Situation } from "./menus";
 import { db } from "./_lib/db";
 import { getViewer } from "./_lib/session";
+import { loadWallet } from "./_lib/wallet";
 import { AuthScreen } from "./_components/AuthScreen";
 import { RouletteApp } from "./_components/RouletteApp";
 
@@ -32,5 +33,6 @@ export default async function Home() {
   if (viewer?.kind === "admin") redirect("/admin");
   if (!viewer) return <AuthScreen />;
 
-  return <RouletteApp nickname={viewer.nickname} initialHistory={await loadHistory(viewer.id)} />;
+  const wallet = await loadWallet(await db(), viewer.id);
+  return <RouletteApp nickname={viewer.nickname} initialHistory={await loadHistory(viewer.id)} initialWallet={wallet} />;
 }

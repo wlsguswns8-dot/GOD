@@ -36,6 +36,7 @@ type UserRow = {
   created_at: Date;
   last_login_at: Date | null;
   roll_count: number;
+  credits: number;
 };
 type LogRow = { id: number; at: Date; username: string; nickname: string | null; action: string };
 type RollRow = {
@@ -62,9 +63,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   const sql = await db();
   const users = await sql<UserRow[]>`
-    select u.id, u.username, u.nickname, u.created_at, u.last_login_at, count(r.id)::int as roll_count
-    from users u left join rolls r on r.user_id = u.id
-    group by u.id order by u.created_at desc`;
+    select u.id, u.username, u.nickname, u.created_at, u.last_login_at,
+      (select count(*)::int from rolls r where r.user_id = u.id) as roll_count,
+      coalesce(w.credits, 0) as credits
+    from users u left join wallets w on w.user_id = u.id
+    order by u.created_at desc`;
   const logs = await sql<LogRow[]>`
     select l.id, l.at, l.username, u.nickname, l.action
     from login_logs l left join users u on u.id = l.user_id
@@ -126,13 +129,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   <th className={th}>가입일</th>
                   <th className={th}>최근 로그인</th>
                   <th className={th}>룰렛</th>
+                  <th className={th}>크래딧</th>
                   <th className={th} />
                 </tr>
               </thead>
               <tbody>
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-zinc-500">
+                    <td colSpan={7} className="py-10 text-center text-zinc-500">
                       아직 가입한 회원이 없어요.
                     </td>
                   </tr>
@@ -147,6 +151,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <td className={td}>{formatTime(u.created_at)}</td>
                     <td className={td}>{formatTime(u.last_login_at)}</td>
                     <td className={td}>{u.roll_count}회</td>
+                    <td className={td}>{won(u.credits)}</td>
                     <td className={`${td} text-right`}>
                       <Link
                         href={`/admin?user=${u.id}#rolls`}

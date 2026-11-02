@@ -56,6 +56,15 @@ function ensureSchema(sql: Sql) {
         starve boolean not null
       )`;
     await sql`create index if not exists rolls_user_at on rolls (user_id, at desc)`;
+    await sql`
+      create table if not exists wallets (
+        user_id integer primary key references users(id) on delete cascade,
+        day date not null,
+        free_used integer not null default 0,
+        paid_used integer not null default 0,
+        charges integer not null default 0,
+        credits integer not null default 0
+      )`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;

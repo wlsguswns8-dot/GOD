@@ -8,6 +8,7 @@ import {
   FREE_ROLLS,
   MAX_PAID_ROLLS,
   PAID_ROLL_COST,
+  MENUS,
   PRICE_RANGES,
   SITUATIONS,
   STARVE_BONUS,
@@ -19,9 +20,8 @@ import {
   type Situation,
 } from "../menus";
 import { rangeLabel, won } from "../format";
-import { SERVER_SNAPSHOT, parseWallet, saveWallet, useWalletRaw, type Wallet } from "../wallet";
-import type { HistoryEntry } from "../account";
-import { clearMyRolls, recordRoll } from "../_actions/rolls";
+import type { HistoryEntry, Wallet } from "../account";
+import { chargeCredits, clearMyRolls, spinRoll } from "../_actions/rolls";
 import { logout } from "../_actions/auth";
 import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./Wheel";
 import { SkullIcon } from "./SkullIcon";
@@ -70,13 +70,14 @@ type Props = {
   nickname: string;
   /** 서버에서 불러온 이 회원의 룰렛 기록 (최신순) */
   initialHistory: HistoryEntry[];
+  /** 서버에서 불러온 이 회원의 오늘 횟수와 크래딧 */
+  initialWallet: Wallet;
 };
 
-export function RouletteApp({ nickname, initialHistory }: Props) {
-  const walletRaw = useWalletRaw();
-  const ready = walletRaw !== SERVER_SNAPSHOT;
-  const wallet = useMemo(() => parseWallet(walletRaw), [walletRaw]);
+export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) {
+  const [wallet, setWallet] = useState(initialWallet);
   const [history, setHistory] = useState(initialHistory);
+  const [error, setError] = useState<string | null>(null);
 
   const [step, setStep] = useState<Step>(1);
   const [range, setRange] = useState<PriceRange>("any");
@@ -133,63 +134,74 @@ export function RouletteApp({ nickname, initialHistory }: Props) {
     setStep(1);
   }
 
-  function spin() {
-    if (spinning || !ready || soldOut || empty) return;
+  async function spin() {
+    if (spinning || soldOut || empty) return;
     if (needsPayment) {
       setPayOpen(true);
       return;
     }
-
-    const next: Wallet =
-      freeLeft > 0
-        ? { ...wallet, freeUsed: wallet.freeUsed + 1 }
-        : { ...wallet, paidUsed: wallet.paidUsed + 1, credits: wallet.credits - PAID_ROLL_COST };
-
-    const starve = Math.random() < STARVE_CHANCE;
-    const candidates = pool.length > 1 ? pool.filter((m) => m.name !== lastName.current) : pool;
-    const winner = pickRandom(candidates);
-    const final: Result = starve ? { kind: "starve" } : { kind: "menu", menu: winner, comment: pickRandom(COMMENTS) };
-    if (starve) next.credits += STARVE_BONUS;
-
-    // 횟수, 크래딧, 기록은 누르는 즉시 저장해서 새로고침으로 되돌릴 수 없게 한다.
-    saveWallet(next);
-    const entry = {
-      name: starve ? STARVE_LABEL : winner.name,
-      category: starve ? null : winner.category,
-      price: starve ? 0 : winner.price,
-      situation,
-      range,
-      starve,
-    };
-    setHistory((list) => [{ ...entry, at: Date.now() }, ...list]);
-    recordRoll(entry).catch((e) => console.error("룰렛 기록 저장 실패", e));
-
-    const wheel = buildWheel(pool, starve ? null : winner, starve);
-    setSlices(wheel.slices);
-    setRotation((r) => nextRotation(r, wheel.index, wheel.slices.length));
     setSpinning(true);
     setResult(null);
+    setError(null);
+
+    // 횟수 차감과 결과 뽑기는 서버가 한다. 기록도 서버가 바로 저장해서 새로고침으로 되돌릴 수 없다.
+    let res;
+    try {
+      res = await spinRoll({ range, situation, category, exclude: lastName.current });
+    } catch {
+      res = null;
+    }
+    if (!res?.ok) {
+      setSpinning(false);
+      if (res?.wallet) setWallet(res.wallet);
+      if (res?.reason === "payment") setPayOpen(true);
+      else setError(res?.message ?? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+
+    setWallet(res.wallet);
+    const starve = res.starve;
+    const winner = res.starve ? null : (pool.find((m) => m.name === res.menuName) ?? MENUS.find((m) => m.name === res.menuName)!);
+    const final: Result = winner ? { kind: "menu", menu: winner, comment: pickRandom(COMMENTS) } : { kind: "starve" };
+    setHistory((list) => [
+      {
+        at: Date.now(),
+        name: winner?.name ?? STARVE_LABEL,
+        category: winner?.category ?? null,
+        price: winner?.price ?? 0,
+        situation,
+        range,
+        starve,
+      },
+      ...list,
+    ]);
+
+    const wheel = buildWheel(pool, winner, starve);
+    setSlices(wheel.slices);
+    setRotation((r) => nextRotation(r, wheel.index, wheel.slices.length));
 
     timers.current.push(
       setTimeout(() => {
         setResult(final);
         setSpinning(false);
-        lastName.current = starve ? STARVE_LABEL : winner.name;
+        lastName.current = winner?.name ?? STARVE_LABEL;
       }, SPIN_MS + 150),
     );
   }
 
-  function pay() {
+  async function pay() {
     if (paying || chargesLeft === 0) return;
     setPaying(true);
-    // 모의 결제. 실제 결제대행사를 붙일 때는 이 부분을 결제 요청과 서버 승인 확인으로 바꾼다.
-    timers.current.push(
-      setTimeout(() => {
-        saveWallet({ ...wallet, charges: wallet.charges + 1, credits: wallet.credits + CHARGE_AMOUNT });
-        setPaying(false);
-        setPayOpen(false);
-      }, 900),
-    );
+    try {
+      const res = await chargeCredits();
+      if (res.wallet) setWallet(res.wallet);
+      if (res.ok) setPayOpen(false);
+      else setError(res.message ?? null);
+    } catch {
+      setError("결제 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setPaying(false);
+    }
   }
 
   // 도파민 모드도 어두운 화면을 쓰므로 굶는다 화면과 같은 다크 스타일을 공유한다.
@@ -363,15 +375,15 @@ export function RouletteApp({ nickname, initialHistory }: Props) {
             >
               <div>
                 <p className="text-xs text-zinc-500">무료 남은 횟수</p>
-                <p className="mt-1 font-bold">{ready ? `${freeLeft} / ${FREE_ROLLS}` : "-"}</p>
+                <p className="mt-1 font-bold">{`${freeLeft} / ${FREE_ROLLS}`}</p>
               </div>
               <div>
                 <p className="text-xs text-zinc-500">유료 남은 횟수</p>
-                <p className="mt-1 font-bold">{ready ? `${paidLeft} / ${MAX_PAID_ROLLS}` : "-"}</p>
+                <p className="mt-1 font-bold">{`${paidLeft} / ${MAX_PAID_ROLLS}`}</p>
               </div>
               <div>
                 <p className="text-xs text-zinc-500">보유 크래딧</p>
-                <p className="mt-1 font-bold">{ready ? won(wallet.credits) : "-"}</p>
+                <p className="mt-1 font-bold">{won(wallet.credits)}</p>
               </div>
             </div>
 
@@ -442,17 +454,24 @@ export function RouletteApp({ nickname, initialHistory }: Props) {
             <button
               type="button"
               onClick={spin}
-              disabled={spinning || !ready || soldOut || empty}
+              disabled={spinning || soldOut || empty}
               className={`mt-6 w-full rounded-full px-6 py-4 text-lg font-semibold transition disabled:opacity-60 ${
                 starving ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-zinc-700"
               }`}
             >
               {spinLabel}
             </button>
+            {error && (
+              <p className="mt-3 text-sm text-red-500" role="alert">
+                {error}
+              </p>
+            )}
 
             <p className="mt-3 text-xs leading-5 text-zinc-500">
               후보 메뉴 {pool.length}개 · 하루 무료 {FREE_ROLLS}회, 이후 1회당 {won(PAID_ROLL_COST)}원 (최대{" "}
               {MAX_PAID_ROLLS}회 {won(PAID_ROLL_COST * MAX_PAID_ROLLS)}원까지)
+              <br />
+              횟수는 매일 자정(한국시간)에 다시 채워져요 · 크래딧은 그대로 남아요
               <br />
               굶는다 {Math.round(STARVE_CHANCE * 100)}% 확률 · 당첨 시 {won(STARVE_BONUS)} 크래딧 보너스
             </p>

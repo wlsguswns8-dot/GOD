@@ -40,4 +40,12 @@ export type HistoryEntry = {
   starve: boolean;
 };
 
+/** 회원별 오늘의 룰렛 횟수와 크래딧. 횟수는 한국시간 자정마다 0으로 돌아가고 크래딧은 남는다. */
+export type Wallet = {
+  freeUsed: number;
+  paidUsed: number;
+  charges: number;
+  credits: number;
+};
+
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
