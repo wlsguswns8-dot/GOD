@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm ci --no-audit --no-fund)",
+      "PowerShell(npx eslint app/layout.tsx)",
+      "PowerShell(npm run build)",
+      "PowerShell(npm install postgres@3.4.9 server-only@0.0.1 --save-exact --no-audit --no-fund)",
+      "PowerShell(node -e \"const c=require\\('crypto'\\);const s=c.randomBytes\\(16\\);const h=c.scryptSync\\('Radio1904',s,64\\);console.log\\('scrypt$'+s.toString\\('hex'\\)+'$'+h.toString\\('hex'\\)\\)\")",
+      "PowerShell(git mv app/page.tsx app/_components/RouletteApp.tsx)",
+      "PowerShell(node \"C:\\\\Users\\\\302-\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-302--Desktop-----\\\\04c813a4-931e-4517-ac35-ecb13255ec74\\\\scratchpad\\\\pg\\\\server.mjs\")",
+      "PowerShell($env:DATABASE_URL = \"postgres://postgres:postgres@127.0.0.1:54329/postgres\"; npx next start -p 3123)",
+      "PowerShell($d=\"C:\\\\Users\\\\302-\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-302--Desktop-----\\\\04c813a4-931e-4517-ac35-ecb13255ec74\\\\scratchpad\\\\pg\"; New-Item -ItemType Directory -Force \"$d\\\\shots\" | Out-Null; node \"$d\\\\e2e.mjs\")",
+      "PowerShell(node \"C:\\\\Users\\\\302-\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-302--Desktop-----\\\\04c813a4-931e-4517-ac35-ecb13255ec74\\\\scratchpad\\\\pg\\\\e2e.mjs\")",
+      "PowerShell(git rm --cached .claude/settings.local.json -q)",
+      "PowerShell(npx eslint app)",
+      "PowerShell(npx tsc --noEmit)",
+      "PowerShell(git add -A)"
+    ]
+  }
+}
