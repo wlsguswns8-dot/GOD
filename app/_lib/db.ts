@@ -65,6 +65,25 @@ function ensureSchema(sql: Sql) {
         charges integer not null default 0,
         credits integer not null default 0
       )`;
+    // AI 상담원이 받은 문의
+    await sql`
+      create table if not exists inquiries (
+        id serial primary key,
+        user_id integer references users(id) on delete set null,
+        name text not null,
+        contact text not null,
+        message text not null,
+        lang text not null,
+        created_at timestamptz not null default now()
+      )`;
+    // AI 상담원 하루 사용 횟수. 손님 키는 회원이면 user:아이디, 아니면 ip:주소
+    await sql`
+      create table if not exists chat_usage (
+        guest_key text not null,
+        day date not null,
+        count integer not null default 0,
+        primary key (guest_key, day)
+      )`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;

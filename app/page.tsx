@@ -6,6 +6,7 @@ import { getViewer } from "./_lib/session";
 import { loadWallet } from "./_lib/wallet";
 import { AuthScreen } from "./_components/AuthScreen";
 import { RouletteApp } from "./_components/RouletteApp";
+import { ChatWidget } from "./_components/ChatWidget";
 
 const HISTORY_LIMIT = 200;
 
@@ -31,8 +32,20 @@ async function loadHistory(userId: number): Promise<HistoryEntry[]> {
 export default async function Home() {
   const viewer = await getViewer();
   if (viewer?.kind === "admin") redirect("/admin");
-  if (!viewer) return <AuthScreen />;
+  if (!viewer) {
+    return (
+      <>
+        <AuthScreen />
+        <ChatWidget />
+      </>
+    );
+  }
 
   const wallet = await loadWallet(await db(), viewer.id);
-  return <RouletteApp nickname={viewer.nickname} initialHistory={await loadHistory(viewer.id)} initialWallet={wallet} />;
+  return (
+    <>
+      <RouletteApp nickname={viewer.nickname} initialHistory={await loadHistory(viewer.id)} initialWallet={wallet} />
+      <ChatWidget />
+    </>
+  );
 }

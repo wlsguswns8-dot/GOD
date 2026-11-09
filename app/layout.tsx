@@ -33,6 +33,8 @@ export async function generateMetadata(): Promise<Metadata> {
       other: {
         // 네이버 서치어드바이저 사이트 소유 확인
         "naver-site-verification": "642dc6eee878467ca82fa76220f101c3ee14ab40",
+        // 지금 떠 있는 배포가 어느 커밋인지 확인하는 용도. 배포 스킬이 푸쉬한 커밋과 비교한다.
+        "deploy-commit": process.env.VERCEL_GIT_COMMIT_SHA ?? "local",
       },
     },
   };

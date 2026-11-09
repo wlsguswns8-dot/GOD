@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 
 const LOG_LIMIT = 100;
 const ROLL_LIMIT = 200;
+const INQUIRY_LIMIT = 100;
 
 // 서버는 UTC로 돌기 때문에 시간을 한국 시간으로 맞춰 보여준다.
 function formatTime(d: Date | null) {
@@ -37,6 +38,15 @@ type UserRow = {
   last_login_at: Date | null;
   roll_count: number;
   credits: number;
+};
+type InquiryRow = {
+  id: number;
+  created_at: Date;
+  name: string;
+  contact: string;
+  message: string;
+  lang: string;
+  username: string | null;
 };
 type LogRow = { id: number; at: Date; username: string; nickname: string | null; action: string };
 type RollRow = {
@@ -78,6 +88,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       (select count(*)::int from login_logs
         where action = 'login' and at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'
       ) as today_logins`;
+
+  const inquiries = await sql<InquiryRow[]>`
+    select i.id, i.created_at, i.name, i.contact, i.message, i.lang, u.username
+    from inquiries i left join users u on u.id = i.user_id
+    order by i.created_at desc limit ${INQUIRY_LIMIT}`;
 
   const selected = users.find((u) => u.id === selectedId) ?? null;
   const rolls = selected
@@ -214,6 +229,47 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </div>
           </section>
         )}
+
+        <section className={card}>
+          <h2 className="text-lg font-bold">💬 AI 상담원 문의</h2>
+          <p className="mt-1 text-xs text-zinc-500">최근 {INQUIRY_LIMIT}건</p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-zinc-100">
+                <tr>
+                  <th className={th}>번호</th>
+                  <th className={th}>시간</th>
+                  <th className={th}>이름</th>
+                  <th className={th}>연락처</th>
+                  <th className={th}>회원</th>
+                  <th className={th}>내용</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inquiries.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-zinc-500">
+                      아직 받은 문의가 없어요.
+                    </td>
+                  </tr>
+                )}
+                {inquiries.map((q) => (
+                  <tr key={q.id} className="border-b border-zinc-50 align-top">
+                    <td className={td}>#{q.id}</td>
+                    <td className={td}>{formatTime(q.created_at)}</td>
+                    <td className={`${td} font-semibold`}>{q.name}</td>
+                    <td className={td}>{q.contact}</td>
+                    <td className={td}>{q.username ?? "비회원"}</td>
+                    <td className="min-w-64 px-3 py-2.5 whitespace-pre-wrap">
+                      <span className="mr-1 rounded bg-zinc-100 px-1.5 text-xs text-zinc-500">{q.lang}</span>
+                      {q.message}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className={card}>
           <h2 className="text-lg font-bold">📋 로그인 기록</h2>

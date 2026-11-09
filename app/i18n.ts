@@ -339,6 +339,48 @@ const MESSAGES = {
   "dop.backToWheel": { ko: "← 룰렛으로 돌아가기", en: "← Back to roulette", ja: "← ルーレットに戻る" },
   "dop.records": { ko: "🏆 나의 도파민 인증 기록", en: "🏆 My dopamine proofs", ja: "🏆 わたしのドーパミン認証記録" },
   "dop.proofImgAlt": { ko: "{region} {food} 인증샷", en: "Proof: {food} in {region}", ja: "{region}の{food}の証拠写真" },
+
+  /* AI 상담원 채팅창 */
+  "chat.open": { ko: "상담원에게 물어보기", en: "Ask our assistant", ja: "アシスタントに質問する" },
+  "chat.close": { ko: "상담 창 닫기", en: "Close chat", ja: "チャットを閉じる" },
+  "chat.title": { ko: "포장마차 상담원", en: "Assistant", ja: "アシスタント" },
+  "chat.subtitle": {
+    ko: "사이트 사용법을 물어보거나 문의를 남기세요",
+    en: "Ask how the site works or leave us a message",
+    ja: "使い方の質問やお問い合わせはこちら",
+  },
+  "chat.greeting": {
+    ko: "어서 오세요! 룰렛 규칙이나 메뉴가 궁금하면 물어보세요. 운영자에게 남길 말이 있으면 문의도 받아 드려요.",
+    en: "Welcome! Ask me about the roulette rules or menus. I can also pass a message to the site owner.",
+    ja: "いらっしゃいませ！ルーレットのルールやメニューについて聞いてください。運営者へのお問い合わせも受け付けます。",
+  },
+  "chat.placeholder": { ko: "메시지를 입력하세요", en: "Type a message", ja: "メッセージを入力" },
+  "chat.send": { ko: "보내기", en: "Send", ja: "送信" },
+  "chat.thinking": { ko: "답을 쓰는 중...", en: "Writing a reply...", ja: "返信を作成中..." },
+  "chat.suggest1": { ko: "이 사이트 뭐 하는 데야?", en: "What is this site?", ja: "このサイトは何？" },
+  "chat.suggest2": { ko: "문의 남길게요", en: "I'd like to leave a message", ja: "問い合わせしたいです" },
+  "chat.err.bad": { ko: "메시지를 다시 보내 주세요.", en: "Please send your message again.", ja: "メッセージをもう一度送ってください。" },
+  "chat.err.limit": {
+    ko: "오늘 상담은 20번까지예요. 내일 다시 이용해 주세요.",
+    en: "You've reached today's limit of 20 messages. Please come back tomorrow.",
+    ja: "本日のご相談は20回までです。また明日ご利用ください。",
+  },
+  "chat.err.busy": {
+    ko: "상담이 몰려 있어요. 잠시 뒤에 다시 보내 주세요.",
+    en: "The assistant is busy. Please try again in a moment.",
+    ja: "混み合っています。少し待ってからもう一度送ってください。",
+  },
+  "chat.err.server": {
+    ko: "상담원이 지금 답할 수 없어요. 잠시 뒤에 다시 시도해 주세요.",
+    en: "The assistant can't reply right now. Please try again later.",
+    ja: "現在アシスタントが応答できません。しばらくしてからお試しください。",
+  },
+  "chat.err.refusal": {
+    ko: "이 질문에는 답할 수 없어요. 문의 남겨 주세요.",
+    en: "I can't answer that. Please leave us a message.",
+    ja: "その質問にはお答えできません。お問い合わせを残してください。",
+  },
+  "chat.err.empty": { ko: "잘 모르겠어요. 문의 남겨 주세요.", en: "I'm not sure. Please leave us a message.", ja: "よく分かりません。お問い合わせを残してください。" },
 } satisfies Record<string, L10n>;
 
 export type MessageKey = keyof typeof MESSAGES;
