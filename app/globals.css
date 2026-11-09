@@ -30,6 +30,17 @@ body {
   font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
 }
 
+/* break-keep 은 띄어쓰기에서만 줄을 바꾼다. 띄어쓰기가 없는 일본어는 한 줄로 이어져 화면 밖으로 넘치므로 끈다. */
+html:lang(ja) .break-keep {
+  word-break: normal;
+  line-break: strict;
+}
+
+/* 간판 글씨체에는 일본어 글자가 없어서 대체 글꼴로 나온다. 가늘어 보이지 않게 굵게 쓴다. */
+html:lang(ja) .font-display {
+  font-weight: 800;
+}
+
 :focus-visible {
   outline: 3px solid #ffc857;
   outline-offset: 2px;
