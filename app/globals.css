@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
+/* 포장마차 밤: 밤하늘 남색, 주황 천막, 알전구 노랑, 소주병 초록 메뉴판, 빨간 플라스틱 의자, 분필 흰색 */
 :root {
-  --background: #f3efe9;
-  --foreground: #171717;
+  --background: #14183a;
+  --foreground: #f3eedf;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-night: #14183a;
+  --color-tarp: #e2571f;
+  --color-bulb: #ffc857;
+  --color-board: #1b4434;
+  --color-stool: #d42a1f;
+  --color-chalk: #f3eedf;
+  --font-display: var(--font-black-han-sans), "Hiragino Kaku Gothic StdN", "Yu Gothic", "Malgun Gothic", sans-serif;
+  --font-hand: var(--font-nanum-pen), "Klee One", "Malgun Gothic", cursive;
 }
 
 html {
@@ -20,7 +27,12 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid #ffc857;
+  outline-offset: 2px;
 }
 
 .menu-pop {
@@ -53,6 +65,75 @@ body {
   }
   75% {
     transform: rotate(8deg);
+  }
+}
+
+/* ---------- 포장마차 천막과 알전구 ---------- */
+
+/* 천막 천의 박음질 자국. 세로로 길게 이어 붙인 천처럼 보이게 한다. */
+.tarp-cloth {
+  background-color: #e2571f;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent 118px,
+    rgba(120, 30, 0, 0.28) 118px,
+    rgba(120, 30, 0, 0.28) 120px
+  );
+}
+
+/* 천막 아래 가장자리의 물결 모양 */
+.tarp-edge {
+  height: 22px;
+  background: radial-gradient(circle at 50% 0, #e2571f 21px, transparent 22px) 0 0 / 44px 22px repeat-x;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.18));
+}
+
+/* 처음 들어오면 알전구가 왼쪽부터 하나씩 켜진다. 페이지에서 움직이는 장식은 이것 하나다. */
+.bulb {
+  background: #ffc857;
+  box-shadow:
+    0 0 10px 2px rgba(255, 200, 87, 0.75),
+    0 0 34px 8px rgba(255, 200, 87, 0.28);
+  transition:
+    background-color 0.6s,
+    box-shadow 0.6s;
+  animation: bulb-on 0.5s ease-out both;
+}
+
+/* 굶는다·도파민일 때는 불이 꺼진다 */
+.bulb-off {
+  background: #4a4a52;
+  box-shadow: none;
+}
+
+@keyframes bulb-on {
+  0%,
+  40% {
+    background: #4a4a52;
+    box-shadow: none;
+  }
+  60% {
+    background: #ffc857;
+  }
+  70% {
+    background: #6a6050;
+    box-shadow: none;
+  }
+}
+
+/* 플라스틱 의자처럼 아래가 두툼한 버튼 */
+.stool-button {
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.28);
+}
+.stool-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
   }
 }
 
@@ -90,34 +171,6 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .dopamine-shout {
-    animation: none;
-  }
-}
-
-/* ---------- 첫 화면 음식 사진 배경 ---------- */
-
-.food-scroll {
-  animation-name: food-scroll;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-.food-scroll-reverse {
-  animation-direction: reverse;
-}
-
-@keyframes food-scroll {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .food-scroll {
     animation: none;
   }
 }

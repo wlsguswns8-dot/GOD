@@ -275,7 +275,6 @@ const MESSAGES = {
   "foot.address": { ko: "주소: {addr}", en: "Address: {addr}", ja: "住所：{addr}" },
   "foot.links": { ko: "사이트 링크", en: "Site links", ja: "サイトリンク" },
   "foot.rss": { ko: "📡 RSS 구독", en: "📡 RSS feed", ja: "📡 RSS購読" },
-  "foot.photos": { ko: "음식 사진 Unsplash", en: "Food photos: Unsplash", ja: "料理写真：Unsplash" },
   "foot.note": {
     ko: "결제는 테스트용 모의 결제라 실제로 돈이 나가지 않아요. 가격은 1인 기준 예상 금액이에요.",
     en: "Payments are simulated for testing; you will not be charged. Prices are per-person estimates.",

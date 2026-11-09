@@ -30,9 +30,9 @@ import { SkullIcon } from "./SkullIcon";
 import { PayModal } from "./PayModal";
 import { HistoryModal } from "./HistoryModal";
 import { DopamineFlow } from "./DopamineFlow";
-import { FoodBackdrop } from "./FoodBackdrop";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { Tarp } from "./Tarp";
 import { useLang } from "./LangProvider";
 
 type Result = { kind: "menu"; menu: Menu; comment: L10n } | { kind: "starve" };
@@ -216,8 +216,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     }
   }
 
-  // 도파민 모드도 어두운 화면을 쓰므로 굶는다 화면과 같은 다크 스타일을 공유한다.
-  const starving = dopamine || result?.kind === "starve";
+  // 굶는다가 나오거나 도파민 모드에 들어가면 천막 알전구가 꺼진다.
+  const lightsOut = dopamine || result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
 
   let spinLabel = t("spin.go");
@@ -229,67 +229,53 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
   else if (result) spinLabel = t("spin.again");
 
   const chip = (active: boolean) =>
-    active
-      ? starving
-        ? "bg-zinc-100 text-zinc-900"
-        : "bg-zinc-900 text-white"
-      : starving
-        ? "bg-white/10 text-zinc-300 hover:bg-white/20"
-        : "bg-black/5 text-zinc-700 hover:bg-black/10";
+    active ? "bg-bulb text-night font-bold" : "bg-white/10 text-chalk/80 hover:bg-white/15";
 
-  const optionCard = `rounded-2xl border px-4 py-4 text-left transition hover:-translate-y-0.5 hover:shadow-md ${
-    starving ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-black/5 bg-[#f8f5f0] hover:bg-white"
-  }`;
+  // 메뉴판에 분필로 칸을 그어 놓은 느낌의 선택지
+  const optionCard =
+    "rounded-2xl border-2 border-dashed border-chalk/25 px-4 py-4 text-left transition hover:border-bulb hover:bg-white/[0.04]";
+  const quietLink = "text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk disabled:opacity-50";
 
   return (
     <main
-      className={`relative isolate flex min-h-screen flex-col items-center justify-center p-4 pt-20 transition-colors duration-500 sm:p-6 sm:pt-20 ${
-        dopamine ? "bg-black" : starving ? "bg-zinc-800" : "bg-transparent"
+      className={`relative isolate flex min-h-screen flex-col items-center pb-10 transition-colors duration-500 ${
+        dopamine ? "bg-black" : ""
       }`}
     >
-      {!starving && <FoodBackdrop />}
-      <LanguageSwitcher dark={starving} />
+      <Tarp lightsOut={lightsOut} />
+      <LanguageSwitcher dark />
 
       <section
-        className={`relative z-10 w-full max-w-xl rounded-[32px] border p-5 text-center transition-colors duration-500 sm:p-10 ${
+        className={`relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-xl rounded-[28px] p-5 text-center transition-colors duration-500 sm:p-9 ${
           dopamine
-            ? "border-red-600/50 bg-zinc-950 text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)]"
-            : starving
-              ? "border-white/10 bg-zinc-900/80 text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.12)] backdrop-blur-sm"
-              : "border-white/70 bg-white/85 text-zinc-900 shadow-[0_30px_80px_rgba(60,40,20,0.25)] backdrop-blur-xl"
+            ? "border border-red-600/50 bg-zinc-950 text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)]"
+            : "border-[6px] border-[#0f2a20] bg-board text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)]"
         }`}
       >
-        <div className="mb-4 flex items-center justify-between gap-2 text-sm">
+        <div className="flex items-center justify-between gap-2 text-sm">
           <span className="truncate font-semibold">{t("app.hello", { name: nickname })}</span>
           <form action={logout}>
-            <button
-              type="submit"
-              disabled={spinning}
-              className={`shrink-0 text-zinc-500 underline underline-offset-4 disabled:opacity-50 ${
-                starving ? "hover:text-zinc-200" : "hover:text-zinc-900"
-              }`}
-            >
+            <button type="submit" disabled={spinning} className={`shrink-0 ${quietLink}`}>
               {t("app.logout")}
             </button>
           </form>
         </div>
-        <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>
-        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">{t("app.heading")}</h1>
+        <p className="mt-3 font-hand text-[1.7rem] leading-tight text-bulb break-keep">{t("app.heading")}</p>
 
         {dopamine && <DopamineFlow onExit={() => setDopamine(false)} />}
 
         {!dopamine && (
-          <ol className="mt-6 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
+          <ol className="mt-5 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
             {(["step.price", "step.situation", "step.roulette"] as const).map((key, i) => {
               const n = (i + 1) as Step;
               const active = step === n;
               const done = step > n;
               return (
                 <li key={key} className="flex items-center gap-2">
-                  {i > 0 && <span className="h-px w-5 bg-zinc-300" aria-hidden="true" />}
+                  {i > 0 && <span className="h-px w-4 bg-chalk/25 sm:w-5" aria-hidden="true" />}
                   <span
                     className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
-                      active ? chip(true) : done ? "text-zinc-500" : "text-zinc-400"
+                      active ? chip(true) : done ? "text-chalk/70" : "text-chalk/40"
                     }`}
                     aria-current={active ? "step" : undefined}
                   >
@@ -304,8 +290,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
         {!dopamine && step === 1 && (
           <div className="menu-pop mt-6">
-            <h2 className="text-lg font-bold">{t("app.pickPrice")}</h2>
-            <p className="mt-1 text-sm text-zinc-500">{t("app.perPerson")}</p>
+            <h2 className="font-display text-2xl">{t("app.pickPrice")}</h2>
+            <p className="mt-1 text-sm text-chalk/60">{t("app.perPerson")}</p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {PRICE_RANGES.map((r) => (
                 <button
@@ -317,14 +303,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                   }}
                   className={optionCard}
                 >
-                  <p className="text-base font-bold">{r.label[lang]}</p>
-                  <p className="mt-1 text-xs text-zinc-500">{r.hint[lang]}</p>
+                  <p className="font-display text-lg leading-tight">{r.label[lang]}</p>
+                  <p className="mt-1 font-hand text-xl leading-none text-bulb/90">{r.hint[lang]}</p>
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => setDopamine(true)}
-                className="dopamine-glow col-span-2 rounded-2xl border border-red-700 bg-red-600 px-4 py-4 text-center text-white transition hover:-translate-y-0.5 hover:bg-red-500"
+                className="dopamine-glow col-span-2 rounded-2xl border border-red-700 bg-red-600 px-4 py-4 text-center text-white transition hover:bg-red-500"
               >
                 <p className="text-lg font-black">{t("app.dopamine")}</p>
                 <p className="mt-1 text-xs text-red-100">{t("app.dopamineHint")}</p>
@@ -335,8 +321,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
         {!dopamine && step === 2 && (
           <div className="menu-pop mt-6">
-            <h2 className="text-lg font-bold">{t("app.pickSituation")}</h2>
-            <p className="mt-1 text-sm text-zinc-500">{t("app.budget", { range: rangeLabel(range, lang) })}</p>
+            <h2 className="font-display text-2xl">{t("app.pickSituation")}</h2>
+            <p className="mt-1 text-sm text-chalk/60">{t("app.budget", { range: rangeLabel(range, lang) })}</p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {SITUATIONS.map((s) => {
                 const count = filterMenus(range, s.id, "전체").length;
@@ -346,20 +332,16 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                     type="button"
                     onClick={() => goToWheel(s.id)}
                     disabled={count === 0}
-                    className={`${optionCard} disabled:pointer-events-none disabled:opacity-40`}
+                    className={`${optionCard} disabled:pointer-events-none disabled:opacity-35`}
                   >
                     <p className="text-2xl">{s.emoji}</p>
-                    <p className="mt-1 text-sm font-bold">{s.label[lang]}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500">{t("app.menuCount", { n: count })}</p>
+                    <p className="mt-1 font-display text-base">{s.label[lang]}</p>
+                    <p className="mt-0.5 text-xs text-chalk/55">{t("app.menuCount", { n: count })}</p>
                   </button>
                 );
               })}
             </div>
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="mt-5 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
-            >
+            <button type="button" onClick={() => setStep(1)} className={`mt-5 ${quietLink}`}>
               {t("app.rePrice")}
             </button>
           </div>
@@ -372,29 +354,22 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
               <span className={`rounded-full px-3 py-1 ${chip(false)}`}>
                 {situationLabel?.emoji} {situationLabel?.label[lang]}
               </span>
-              <button
-                type="button"
-                onClick={restart}
-                disabled={spinning}
-                className="rounded-full px-3 py-1 text-zinc-500 underline underline-offset-4 hover:text-zinc-900 disabled:opacity-50"
-              >
+              <button type="button" onClick={restart} disabled={spinning} className={`px-3 py-1 ${quietLink}`}>
                 {t("app.restart")}
               </button>
             </div>
 
-            <div
-              className={`mt-4 grid grid-cols-3 gap-2 rounded-2xl p-3 text-sm ${starving ? "bg-white/5" : "bg-black/[0.03]"}`}
-            >
+            <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
               <div>
-                <p className="text-xs text-zinc-500">{t("app.freeLeft")}</p>
+                <p className="text-xs text-chalk/55">{t("app.freeLeft")}</p>
                 <p className="mt-1 font-bold">{`${freeLeft} / ${FREE_ROLLS}`}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">{t("app.paidLeft")}</p>
+                <p className="text-xs text-chalk/55">{t("app.paidLeft")}</p>
                 <p className="mt-1 font-bold">{`${paidLeft} / ${MAX_PAID_ROLLS}`}</p>
               </div>
               <div>
-                <p className="text-xs text-zinc-500">{t("app.credits")}</p>
+                <p className="text-xs text-chalk/55">{t("app.credits")}</p>
                 <p className="mt-1 font-bold">{won(wallet.credits)}</p>
               </div>
             </div>
@@ -408,7 +383,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                     type="button"
                     disabled={spinning || count === 0}
                     onClick={() => changeCategory(c)}
-                    className={`rounded-full px-3 py-1.5 text-sm transition disabled:opacity-40 ${chip(category === c)}`}
+                    className={`rounded-full px-3 py-1.5 text-sm transition disabled:opacity-35 ${chip(category === c)}`}
                   >
                     {CATEGORY_LABEL[c][lang]}
                   </button>
@@ -418,7 +393,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
             <div className="mt-6">
               {empty ? (
-                <div className="rounded-3xl bg-black/[0.03] px-4 py-12 text-sm text-zinc-500">{t("app.empty")}</div>
+                <div className="rounded-3xl bg-black/20 px-4 py-12 text-sm text-chalk/60">{t("app.empty")}</div>
               ) : (
                 <Wheel slices={slices} rotation={rotation} />
               )}
@@ -426,31 +401,34 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
 
             <div aria-live="polite">
               {!spinning && result?.kind === "menu" && (
-                <div className="menu-pop mt-6 rounded-3xl bg-[#f8f5f0] px-4 py-6">
+                // 주문서 쪽지처럼 메뉴판 위에 살짝 기울여 붙인다.
+                <div className="menu-pop mx-auto mt-6 max-w-sm -rotate-1 rounded-md bg-chalk px-4 py-6 text-night shadow-[0_14px_30px_rgba(0,0,0,0.35)]">
                   <div className="text-5xl">{result.menu.emoji}</div>
-                  <span className="mt-3 inline-block rounded-full bg-zinc-900 px-3 py-1 text-xs font-medium text-white">
+                  <span className="mt-3 inline-block rounded-full bg-night px-3 py-1 text-xs font-medium text-chalk">
                     {CATEGORY_LABEL[result.menu.category][lang]}
                   </span>
-                  <p className="mt-3 text-3xl font-extrabold break-keep sm:text-4xl">{result.menu.label[lang]}</p>
+                  <p className="mt-3 font-display text-4xl leading-tight break-keep sm:text-5xl">
+                    {result.menu.label[lang]}
+                  </p>
                   {lang !== "ko" && (
                     // 외국인이 식당에서 그대로 보여줄 수 있게 한국어 이름을 크게 함께 보여준다.
-                    <div className="mx-auto mt-3 inline-block rounded-2xl border border-dashed border-zinc-300 bg-white px-4 py-2">
-                      <p className="text-[11px] text-zinc-500">{t("app.showStaff")}</p>
-                      <p lang="ko" className="text-xl font-bold">
+                    <div className="mx-auto mt-3 inline-block rounded-xl border-2 border-dashed border-night/25 px-4 py-2">
+                      <p className="text-[11px] text-night/60">{t("app.showStaff")}</p>
+                      <p lang="ko" className="font-display text-2xl">
                         {result.menu.name}
                       </p>
                     </div>
                   )}
-                  <p className="mt-3 text-lg font-semibold text-orange-600">
+                  <p className="mt-3 text-lg font-bold text-tarp">
                     {t("app.estPrice", { price: priceText(result.menu.price, lang) })}
-                    <span className="ml-1 text-xs font-normal text-zinc-500">{t("app.perPersonShort")}</span>
+                    <span className="ml-1 text-xs font-normal text-night/55">{t("app.perPersonShort")}</span>
                   </p>
-                  <p className="mt-2 text-sm text-zinc-600">{result.comment[lang]}</p>
+                  <p className="mt-2 font-hand text-2xl leading-tight text-night/80">{result.comment[lang]}</p>
                   <a
                     href={mapSearchUrl(result.menu.name, lang)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-block text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+                    className="mt-3 inline-block text-sm text-night/60 underline underline-offset-4 hover:text-night"
                   >
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
@@ -458,14 +436,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
               )}
 
               {!spinning && result?.kind === "starve" && (
-                <div className="menu-pop mt-6 rounded-3xl bg-black/30 px-4 py-6">
+                <div className="menu-pop mt-6 rounded-3xl bg-black/40 px-4 py-6">
                   <SkullIcon />
-                  <span className="mt-3 inline-block rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-zinc-900">
+                  <span className="mt-3 inline-block rounded-full bg-bulb px-3 py-1 text-xs font-bold text-night">
                     {t("app.starveBonus", { n: won(STARVE_BONUS) })}
                   </span>
-                  <p className="mt-3 text-4xl font-extrabold">{t("starve")}</p>
-                  <p className="mt-3 text-lg font-semibold text-zinc-300">{t("app.zeroPrice")}</p>
-                  <p className="mt-2 text-sm text-zinc-400">{t("app.starveText")}</p>
+                  <p className="mt-3 font-display text-5xl">{t("starve")}</p>
+                  <p className="mt-3 text-lg font-semibold text-chalk/80">{t("app.zeroPrice")}</p>
+                  <p className="mt-2 text-sm text-chalk/60">{t("app.starveText")}</p>
                 </div>
               )}
             </div>
@@ -474,19 +452,17 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
               type="button"
               onClick={spin}
               disabled={spinning || soldOut || empty}
-              className={`mt-6 w-full rounded-full px-6 py-4 text-lg font-semibold transition disabled:opacity-60 ${
-                starving ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-zinc-700"
-              }`}
+              className="stool-button mt-6 w-full rounded-2xl bg-stool px-6 pt-3.5 pb-4.5 font-display text-2xl text-white transition hover:brightness-110 disabled:opacity-60"
             >
               {spinLabel}
             </button>
             {error && (
-              <p className="mt-3 text-sm text-red-500" role="alert">
+              <p className="mt-3 text-sm text-red-300" role="alert">
                 {error}
               </p>
             )}
 
-            <p className="mt-3 text-xs leading-5 text-zinc-500">
+            <p className="mt-3 text-xs leading-5 text-chalk/55">
               {t("app.footnote1", {
                 count: pool.length,
                 free: FREE_ROLLS,
@@ -507,9 +483,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
             type="button"
             onClick={() => setHistoryOpen(true)}
             disabled={spinning}
-            className={`mt-8 w-full rounded-full border px-6 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-              starving ? "border-white/20 hover:bg-white/10" : "border-zinc-900/15 hover:bg-black/5"
-            }`}
+            className="mt-8 w-full rounded-2xl border-2 border-chalk/25 px-6 py-3 text-sm font-semibold transition hover:border-chalk/60 hover:bg-white/5 disabled:opacity-50"
           >
             {t("app.history")}
             {history.length > 0 ? ` (${history.length})` : ""}
@@ -517,7 +491,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
         )}
       </section>
 
-      <Footer dark={starving} />
+      <Footer />
 
       {payOpen && (
         <PayModal

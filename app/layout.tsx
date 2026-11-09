@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Black_Han_Sans, Nanum_Pen_Script } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "./site";
 import { HTML_LANG, translate } from "./i18n";
 import { getLang } from "./_lib/lang";
 import { LangProvider } from "./_components/LangProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// 천막에 페인트로 쓴 간판 글씨와 메뉴판에 매직으로 쓴 손글씨. 한글 글자는 많아서 미리 불러오지 않는다.
+const display = Black_Han_Sans({
+  variable: "--font-black-han-sans",
+  weight: "400",
+  preload: false,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const hand = Nanum_Pen_Script({
+  variable: "--font-nanum-pen",
+  weight: "400",
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={HTML_LANG[lang]}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${hand.variable} h-full antialiased`}
     >
       <head>
         {/* 구글 애드센스. next/script는 data-nscript 속성을 붙여 애드센스가 경고하므로 일반 script 태그를 쓴다. */}

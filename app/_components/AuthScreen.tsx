@@ -10,9 +10,9 @@ import {
   type ActionResult,
 } from "../account";
 import { adminLogin, checkNickname, checkUsername, login, signup } from "../_actions/auth";
-import { FoodBackdrop } from "./FoodBackdrop";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { Tarp } from "./Tarp";
 import { useLang } from "./LangProvider";
 
 type Mode = "home" | "login" | "signup" | "admin";
@@ -20,14 +20,14 @@ type Mode = "home" | "login" | "signup" | "admin";
 type Check = { value: string; result: ActionResult };
 
 const input =
-  "w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-base outline-none transition focus:border-zinc-900";
+  "w-full rounded-xl border-2 border-transparent bg-chalk px-4 py-3 text-base text-night outline-none transition placeholder:text-night/45 focus:border-bulb";
 const primary =
-  "w-full rounded-full bg-zinc-900 px-6 py-4 text-lg font-semibold text-white transition hover:bg-zinc-700 disabled:opacity-50";
+  "stool-button w-full rounded-2xl bg-stool px-6 pt-3.5 pb-4.5 font-display text-xl text-white transition hover:brightness-110 disabled:opacity-50";
 
 function Message({ result }: { result: ActionResult | null | undefined }) {
   if (!result?.message) return null;
   return (
-    <p className={`mt-2 text-left text-sm ${result.ok ? "text-emerald-600" : "text-red-500"}`} role="status">
+    <p className={`mt-2 text-left text-sm ${result.ok ? "text-emerald-300" : "text-red-300"}`} role="status">
       {result.message}
     </p>
   );
@@ -56,31 +56,28 @@ export function AuthScreen() {
   }
 
   return (
-    <main className="relative isolate flex min-h-screen flex-col items-center justify-center p-4 pt-20 sm:p-6 sm:pt-20">
-      <FoodBackdrop />
-      <LanguageSwitcher />
+    <main className="relative isolate flex min-h-screen flex-col items-center pb-10">
+      <Tarp />
+      <LanguageSwitcher dark />
 
-      <section className="relative z-10 w-full max-w-md rounded-[32px] border border-white/70 bg-white/85 p-5 text-center text-zinc-900 shadow-[0_30px_80px_rgba(60,40,20,0.25)] backdrop-blur-xl sm:p-10">
-        <p className="text-xs font-medium uppercase tracking-[0.28em] text-zinc-500">today&apos;s dinner</p>
-        <h1 className="mt-3 text-2xl font-bold leading-snug break-keep sm:text-3xl">{t("site.name")}</h1>
-
+      <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">
         {mode === "home" && (
-          <div className="menu-pop mt-8 grid gap-3">
-            <p className="mb-2 text-sm text-zinc-500 break-keep">{t("auth.intro")}</p>
+          <div className="menu-pop grid gap-3">
+            <p className="mb-2 font-hand text-2xl leading-tight text-bulb break-keep">{t("auth.intro")}</p>
             <button type="button" onClick={() => open("login")} className={primary}>
               {t("auth.login")}
             </button>
             <button
               type="button"
               onClick={() => open("signup")}
-              className="w-full rounded-full border border-zinc-900/15 bg-white px-6 py-4 text-lg font-semibold transition hover:bg-black/5"
+              className="w-full rounded-2xl border-2 border-chalk/35 px-6 py-3.5 font-display text-xl transition hover:border-chalk hover:bg-white/5"
             >
               {t("auth.signup")}
             </button>
             <button
               type="button"
               onClick={() => open("admin")}
-              className="mt-2 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+              className="mt-2 text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
             >
               {t("auth.admin")}
             </button>
@@ -116,7 +113,7 @@ export function AuthScreen() {
         )}
       </section>
 
-      <Footer dark={false} />
+      <Footer />
     </main>
   );
 }
@@ -150,10 +147,10 @@ function LoginForm({
   }
 
   return (
-    <form onSubmit={submit} className="menu-pop mt-8 grid gap-4">
-      <h2 className="text-lg font-bold">{title}</h2>
+    <form onSubmit={submit} className="menu-pop grid gap-4">
+      <h2 className="font-display text-2xl">{title}</h2>
       {notice && (
-        <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</p>
+        <p className="rounded-xl bg-emerald-400/15 px-4 py-3 text-sm font-semibold text-emerald-200">{notice}</p>
       )}
       <Field label={t("auth.id")} htmlFor={`${id}-id`}>
         <input
@@ -183,7 +180,7 @@ function LoginForm({
       <button
         type="button"
         onClick={onBack}
-        className="text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+        className="text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
       >
         {t("auth.back")}
       </button>
@@ -238,11 +235,11 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
   }
 
   const checkButton =
-    "shrink-0 rounded-2xl bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:opacity-50";
+    "shrink-0 rounded-xl bg-bulb px-4 text-sm font-bold text-night transition hover:brightness-105 disabled:opacity-50";
 
   return (
-    <form onSubmit={submit} className="menu-pop mt-8 grid gap-4">
-      <h2 className="text-lg font-bold">{t("auth.signup")}</h2>
+    <form onSubmit={submit} className="menu-pop grid gap-4">
+      <h2 className="font-display text-2xl">{t("auth.signup")}</h2>
 
       <Field label={t("auth.id")} htmlFor="signup-id">
         <div className="flex gap-2">
@@ -263,7 +260,7 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
         {idStatus ? (
           <Message result={idStatus} />
         ) : (
-          id && <p className="mt-2 text-left text-xs text-zinc-500">{t("auth.pressCheck")}</p>
+          id && <p className="mt-2 text-left text-xs text-chalk/60">{t("auth.pressCheck")}</p>
         )}
       </Field>
 
@@ -286,7 +283,7 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
         {nickStatus ? (
           <Message result={nickStatus} />
         ) : (
-          nick && <p className="mt-2 text-left text-xs text-zinc-500">{t("auth.pressCheck")}</p>
+          nick && <p className="mt-2 text-left text-xs text-chalk/60">{t("auth.pressCheck")}</p>
         )}
       </Field>
 
@@ -309,11 +306,11 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
       <button type="submit" disabled={!canSubmit} className={primary}>
         {pending ? t("auth.signingUp") : t("auth.signup")}
       </button>
-      {(!idOk || !nickOk) && <p className="-mt-2 text-xs text-zinc-500">{t("auth.needChecks")}</p>}
+      {(!idOk || !nickOk) && <p className="-mt-2 text-xs text-chalk/60">{t("auth.needChecks")}</p>}
       <button
         type="button"
         onClick={onBack}
-        className="text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-900"
+        className="text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
       >
         {t("auth.back")}
       </button>

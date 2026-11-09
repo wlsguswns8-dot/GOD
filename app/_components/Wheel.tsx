@@ -2,7 +2,8 @@ import { useLang } from "./LangProvider";
 
 export type WheelSlice = { label: string; starve: boolean };
 
-const COLORS = ["#fb923c", "#fcd34d", "#fda4af", "#6ee7b7", "#93c5fd", "#c4b5fd", "#f9a8d4", "#5eead4"];
+// 포장마차에서 볼 수 있는 색: 주황 천막, 알전구, 소주병, 분필, 파란 천막, 플라스틱 컵, 귤, 오이
+const COLORS = ["#ee6a2c", "#ffc857", "#5dbb86", "#f3eedf", "#7fb2e0", "#f29ba8", "#f7a04b", "#a8d8b0"];
 const R = 140;
 
 export const SPIN_MS = 3400;
@@ -39,11 +40,11 @@ export function nextRotation(current: number, index: number, count: number) {
 export function Wheel({
   slices,
   rotation,
-  pointerClassName = "border-t-zinc-900",
+  pointerClassName = "border-t-bulb",
 }: {
   slices: WheelSlice[];
   rotation: number;
-  /** 맨 위 화살표 색. 어두운 배경에서는 밝은 색으로 바꿔 쓴다. */
+  /** 맨 위 화살표 색 */
   pointerClassName?: string;
 }) {
   const { t } = useLang();
@@ -69,7 +70,7 @@ export function Wheel({
         role="img"
         aria-label={t("wheel.aria", { list: slices.map((s) => s.label).join(", ") })}
       >
-        <circle r={R + 6} fill="#18181b" />
+        <circle r={R + 6} fill="#0a0c1f" />
         {n === 1 ? (
           <circle r={R} fill={slices[0].starve ? "#27272a" : COLORS[0]} />
         ) : (
@@ -81,7 +82,7 @@ export function Wheel({
                 key={i}
                 d={`M0 0 L${point(a0, R)} A${R} ${R} 0 ${per > 180 ? 1 : 0} 1 ${point(a1, R)} Z`}
                 fill={s.starve ? "#27272a" : COLORS[i % COLORS.length]}
-                stroke="#fff"
+                stroke="#14183a"
                 strokeWidth="2"
               />
             );
@@ -95,14 +96,14 @@ export function Wheel({
               dominantBaseline="middle"
               fontSize={fontSize}
               fontWeight={700}
-              fill={s.starve ? "#fafafa" : "#18181b"}
+              fill={s.starve ? "#fafafa" : "#14183a"}
             >
               {s.starve ? `💀 ${shorten(s.label, maxWidth)}` : shorten(s.label, maxWidth)}
             </text>
           </g>
         ))}
-        <circle r="22" fill="#fff" stroke="#18181b" strokeWidth="4" />
-        <circle r="6" fill="#18181b" />
+        <circle r="22" fill="#d42a1f" stroke="#0a0c1f" strokeWidth="4" />
+        <circle r="6" fill="#ffc857" />
       </svg>
     </div>
   );
