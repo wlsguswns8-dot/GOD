@@ -37,6 +37,7 @@ const MESSAGES = {
     ja: "韓国で何を食べるか迷ったら、ルーレットにおまかせ。",
   },
   "lang.label": { ko: "언어 선택", en: "Language", ja: "言語" },
+  "nav.home": { ko: "처음 화면으로", en: "Back to start", ja: "最初の画面へ" },
 
   /* 로그인·회원가입 */
   "auth.intro": {

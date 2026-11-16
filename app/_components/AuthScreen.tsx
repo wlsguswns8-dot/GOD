@@ -60,7 +60,7 @@ export function AuthScreen() {
 
   return (
     <main className="relative isolate flex min-h-screen flex-col items-center pb-10">
-      <Tarp />
+      <Tarp onHome={() => open("home")} />
       <LanguageSwitcher dark />
 
       <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">

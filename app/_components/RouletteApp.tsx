@@ -161,6 +161,16 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     setStep(1);
   }
 
+  /** 간판을 누르면 가격대 고르기부터 다시. 룰렛이 도는 중이면 결과를 기다린다. 인증 대기는 서버에 남아 띠로 다시 보인다. */
+  function goHome() {
+    if (spinning) return;
+    restart();
+    setDopamine(false);
+    setCategory("전체");
+    setError(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function spin() {
     if (spinning || soldOut || empty) return;
     if (needsPayment) {
@@ -283,7 +293,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
         dopamine ? "bg-black" : ""
       }`}
     >
-      <Tarp lightsOut={lightsOut} />
+      <Tarp lightsOut={lightsOut} onHome={goHome} />
       <LanguageSwitcher dark />
 
       <section

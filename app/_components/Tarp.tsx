@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLang } from "./LangProvider";
 
 // 천막 아래로 늘어진 전선 두 줄. 각 줄에 알전구를 같은 간격으로 단다.
@@ -20,15 +21,27 @@ const WIRE = Array.from({ length: SWAGS }, (_, s) => {
   return `M${x0} ${TOP} Q${(x0 + x1) / 2} ${TOP + SAG / 2} ${x1} ${TOP}`;
 }).join(" ");
 
-/** 화면 맨 위 포장마차 천막. 간판 글씨로 사이트 이름을 쓰고, 아래에 알전구를 단다. */
-export function Tarp({ lightsOut = false }: { lightsOut?: boolean }) {
+/**
+ * 화면 맨 위 포장마차 천막. 간판 글씨로 사이트 이름을 쓰고, 아래에 알전구를 단다.
+ * 간판을 누르면 첫 화면으로 돌아간다. 첫 화면 안에서는 주소가 같아 링크로는 상태가 안 바뀌므로 onHome 으로 직접 되돌린다.
+ */
+export function Tarp({ lightsOut = false, onHome }: { lightsOut?: boolean; onHome?: () => void }) {
   const { t } = useLang();
+  const sign = "rounded-xl transition hover:brightness-110 focus-visible:outline-offset-4";
 
   return (
     <header className="relative z-20 w-full">
       <div className="tarp-cloth px-4 pt-16 pb-5 text-center sm:pt-14">
         <h1 className="font-display text-[2.6rem] leading-none text-chalk [text-shadow:0_3px_0_rgba(110,28,0,0.55)] break-keep sm:text-6xl">
-          {t("site.name")}
+          {onHome ? (
+            <button type="button" onClick={onHome} title={t("nav.home")} className={`cursor-pointer ${sign}`}>
+              {t("site.name")}
+            </button>
+          ) : (
+            <Link href="/" title={t("nav.home")} className={sign}>
+              {t("site.name")}
+            </Link>
+          )}
         </h1>
       </div>
       <div className="tarp-edge" aria-hidden="true" />
