@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLang } from "./LangProvider";
 
 const OWNER = "진현준";
@@ -29,7 +30,10 @@ export function Footer() {
         <span className="break-keep">{t("foot.address", { addr: ADDRESS })}</span>
       </address>
 
-      <nav aria-label={t("foot.links")} className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <nav aria-label={t("foot.links")} className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <Link href="/board" className={link}>
+          {t("foot.board")}
+        </Link>
         <a href="/rss.xml" className={link}>
           {t("foot.rss")}
         </a>

@@ -4,6 +4,7 @@ import type { Category, PriceRange, Situation } from "./menus";
 import { db } from "./_lib/db";
 import { getViewer } from "./_lib/session";
 import { loadWallet } from "./_lib/wallet";
+import { loadPendingMission } from "./_lib/missions";
 import { AuthScreen } from "./_components/AuthScreen";
 import { RouletteApp } from "./_components/RouletteApp";
 import { ChatWidget } from "./_components/ChatWidget";
@@ -41,10 +42,22 @@ export default async function Home() {
     );
   }
 
-  const wallet = await loadWallet(await db(), viewer.id);
+  const sql = await db();
+  const [wallet, history, pending, [account]] = await Promise.all([
+    loadWallet(sql, viewer.id),
+    loadHistory(viewer.id),
+    loadPendingMission(sql, viewer.id),
+    sql<{ email: string | null }[]>`select email from users where id = ${viewer.id}`,
+  ]);
   return (
     <>
-      <RouletteApp nickname={viewer.nickname} initialHistory={await loadHistory(viewer.id)} initialWallet={wallet} />
+      <RouletteApp
+        nickname={viewer.nickname}
+        initialHistory={history}
+        initialWallet={wallet}
+        initialPending={pending}
+        initialEmail={account?.email ?? null}
+      />
       <ChatWidget />
     </>
   );

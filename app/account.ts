@@ -31,6 +31,15 @@ export function passwordError(password: string): MessageKey | null {
   return null;
 }
 
+export function normalizeEmail(raw: string) {
+  return raw.trim().toLowerCase();
+}
+
+export function emailError(email: string): MessageKey | null {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "err.email";
+  return null;
+}
+
 export type HistoryEntry = {
   at: number;
   name: string;

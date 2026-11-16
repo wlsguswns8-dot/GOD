@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
@@ -23,7 +24,8 @@ import {
 import { mapSearchUrl, priceText, rangeLabel, won } from "../format";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
-import { chargeCredits, clearMyRolls, spinRoll } from "../_actions/rolls";
+import type { Mission } from "../board";
+import { chargeCredits, clearMyRolls, skipMission, spinRoll } from "../_actions/rolls";
 import { logout } from "../_actions/auth";
 import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./Wheel";
 import { SkullIcon } from "./SkullIcon";
@@ -34,8 +36,11 @@ import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Tarp } from "./Tarp";
 import { useLang } from "./LangProvider";
+import { PendingBanner } from "./PendingBanner";
+import { ProofModal } from "./ProofModal";
+import { AccountModal } from "./AccountModal";
 
-type Result = { kind: "menu"; menu: Menu; comment: L10n } | { kind: "starve" };
+type Result = { kind: "menu"; menu: Menu; comment: L10n; missionId: number } | { kind: "starve" };
 type Step = 1 | 2 | 3;
 /** 룰렛 한 칸. null 은 "굶는다" 칸이다. 이름은 그릴 때 언어에 맞춰 붙인다. */
 type WheelItem = Menu | null;
@@ -78,9 +83,13 @@ type Props = {
   initialHistory: HistoryEntry[];
   /** 서버에서 불러온 이 회원의 오늘 횟수와 크래딧 */
   initialWallet: Wallet;
+  /** 인증 대기 중인 음식. 인증하거나 넘기기 전에는 다음 룰렛을 돌릴 수 없다. */
+  initialPending: Mission | null;
+  /** 비밀번호 찾기용 이메일. 예전 회원은 없을 수 있다. */
+  initialEmail: string | null;
 };
 
-export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) {
+export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail }: Props) {
   const { lang, t } = useLang();
   const [wallet, setWallet] = useState(initialWallet);
   const [history, setHistory] = useState(initialHistory);
@@ -98,6 +107,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
   const [paying, setPaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [dopamine, setDopamine] = useState(false);
+  const [pending, setPending] = useState(initialPending);
+  // 인증샷 창이 다루는 음식. 글이 올라가면 인증 대기는 바로 풀리지만 완료 화면은 남아 있어야 해서 따로 둔다.
+  const [proofMission, setProofMission] = useState<Mission | null>(null);
+  const [skipping, setSkipping] = useState(false);
+  const [email, setEmail] = useState(initialEmail);
+  const [accountOpen, setAccountOpen] = useState(false);
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -159,13 +174,16 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     // 횟수 차감과 결과 뽑기는 서버가 한다. 기록도 서버가 바로 저장해서 새로고침으로 되돌릴 수 없다.
     let res;
     try {
-      res = await spinRoll({ range, situation, category, exclude: lastName.current });
+      // 인증 대기 중인 음식이 있으면 "넘기고 다시 돌리기"다.
+      res = await spinRoll({ range, situation, category, exclude: lastName.current, skip: pending?.id ?? null });
     } catch {
       res = null;
     }
     if (!res?.ok) {
       setSpinning(false);
       if (res?.wallet) setWallet(res.wallet);
+      // 다른 창에서 돌린 룰렛이 인증 대기 중이면 그걸 보여준다.
+      if (res?.reason === "pending") setPending(res.pending);
       if (res?.reason === "payment") setPayOpen(true);
       else setError(res?.message ?? t("err.network"));
       return;
@@ -174,7 +192,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     setWallet(res.wallet);
     const starve = res.starve;
     const winner = res.starve ? null : (pool.find((m) => m.name === res.menuName) ?? findMenu(res.menuName)!);
-    const final: Result = winner ? { kind: "menu", menu: winner, comment: pickRandom(COMMENTS) } : { kind: "starve" };
+    const mission = res.mission;
+    const final: Result =
+      winner && mission
+        ? { kind: "menu", menu: winner, comment: pickRandom(COMMENTS), missionId: mission.id }
+        : { kind: "starve" };
     setHistory((list) => [
       {
         at: Date.now(),
@@ -195,10 +217,25 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
     timers.current.push(
       setTimeout(() => {
         setResult(final);
+        setPending(mission);
         setSpinning(false);
         lastName.current = winner?.name ?? STARVE_RECORD;
       }, SPIN_MS + 150),
     );
+  }
+
+  async function skipPending() {
+    if (!pending || skipping) return;
+    setSkipping(true);
+    setError(null);
+    try {
+      await skipMission(pending.id);
+      setPending(null);
+    } catch {
+      setError(t("err.network"));
+    } finally {
+      setSkipping(false);
+    }
   }
 
   async function pay() {
@@ -219,12 +256,16 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
   // 굶는다가 나오거나 도파민 모드에 들어가면 천막 알전구가 꺼진다.
   const lightsOut = dopamine || result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
+  // 방금 나온 결과가 인증 대기 음식이면 결과 쪽지 안에서 인증하게 하고, 아니면 위에 띠로 알린다.
+  const pendingInResult = result?.kind === "menu" && result.missionId === pending?.id;
+  const showBanner = !!pending && !spinning && !pendingInResult;
 
   let spinLabel = t("spin.go");
   if (spinning) spinLabel = t("spin.spinning");
   else if (empty) spinLabel = t("err.noMenu");
   else if (soldOut) spinLabel = t("err.soldOut");
   else if (needsPayment) spinLabel = t("spin.charge", { price: priceText(CHARGE_AMOUNT, lang) });
+  else if (pending) spinLabel = t("mission.skipSpin");
   else if (freeLeft === 0) spinLabel = t("spin.paid", { n: won(PAID_ROLL_COST) });
   else if (result) spinLabel = t("spin.again");
 
@@ -254,15 +295,45 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
       >
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="truncate font-semibold">{t("app.hello", { name: nickname })}</span>
-          <form action={logout}>
-            <button type="submit" disabled={spinning} className={`shrink-0 ${quietLink}`}>
-              {t("app.logout")}
+          <div className="flex shrink-0 items-center gap-3">
+            <button type="button" onClick={() => setAccountOpen(true)} className={quietLink}>
+              {t("acct.open")}
             </button>
-          </form>
+            <form action={logout}>
+              <button type="submit" disabled={spinning} className={quietLink}>
+                {t("app.logout")}
+              </button>
+            </form>
+          </div>
         </div>
+        {!email && (
+          <p className="mt-2 rounded-xl bg-black/20 px-3 py-2 text-xs break-keep text-chalk/75">
+            {t("acct.nudge")}{" "}
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className="font-bold text-bulb underline underline-offset-2"
+            >
+              {t("acct.nudgeButton")}
+            </button>
+          </p>
+        )}
         <p className="mt-3 font-hand text-[1.7rem] leading-tight text-bulb break-keep">{t("app.heading")}</p>
 
-        {dopamine && <DopamineFlow onExit={() => setDopamine(false)} />}
+        {dopamine && (
+          <DopamineFlow
+            pending={pending}
+            onPending={setPending}
+            onProof={() => setProofMission(pending)}
+            onSkip={skipPending}
+            skipping={skipping}
+            onExit={() => setDopamine(false)}
+          />
+        )}
+
+        {!dopamine && showBanner && pending && (
+          <PendingBanner mission={pending} busy={skipping} onProof={() => setProofMission(pending)} onSkip={skipPending} />
+        )}
 
         {!dopamine && (
           <ol className="mt-5 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
@@ -432,6 +503,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
                   >
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
+                  {pendingInResult && (
+                    <button
+                      type="button"
+                      onClick={() => setProofMission(pending)}
+                      className="stool-button mt-4 block w-full rounded-xl bg-stool px-4 pt-2.5 pb-3.5 font-display text-lg text-white hover:brightness-110"
+                    >
+                      {t("mission.proof")}
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -479,15 +559,23 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
         )}
 
         {!dopamine && (
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(true)}
-            disabled={spinning}
-            className="mt-8 w-full rounded-2xl border-2 border-chalk/25 px-6 py-3 text-sm font-semibold transition hover:border-chalk/60 hover:bg-white/5 disabled:opacity-50"
-          >
-            {t("app.history")}
-            {history.length > 0 ? ` (${history.length})` : ""}
-          </button>
+          <div className="mt-8 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              disabled={spinning}
+              className="w-full rounded-2xl border-2 border-chalk/25 px-4 py-3 text-sm font-semibold transition hover:border-chalk/60 hover:bg-white/5 disabled:opacity-50"
+            >
+              {t("app.history")}
+              {history.length > 0 ? ` (${history.length})` : ""}
+            </button>
+            <Link
+              href="/board"
+              className="w-full rounded-2xl border-2 border-bulb/60 px-4 py-3 text-sm font-semibold text-bulb transition hover:border-bulb hover:bg-white/5"
+            >
+              {t("board.open")}
+            </Link>
+          </div>
         )}
       </section>
 
@@ -502,6 +590,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet }: Props) 
           onClose={() => setPayOpen(false)}
         />
       )}
+
+      {proofMission && (
+        <ProofModal mission={proofMission} onPosted={() => setPending(null)} onClose={() => setProofMission(null)} />
+      )}
+
+      {accountOpen && <AccountModal email={email} onSaved={setEmail} onClose={() => setAccountOpen(false)} />}
 
       {historyOpen && (
         <HistoryModal

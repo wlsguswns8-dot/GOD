@@ -7,6 +7,8 @@ import { logout } from "../_actions/auth";
 import { db } from "../_lib/db";
 import { getViewer } from "../_lib/session";
 import { DeleteUserButton } from "./DeleteUserButton";
+import { PostButtons } from "./PostButtons";
+import { foodInfo, regionLabel } from "../board";
 
 export const metadata: Metadata = {
   title: "관리자",
@@ -16,6 +18,13 @@ export const metadata: Metadata = {
 const LOG_LIMIT = 100;
 const ROLL_LIMIT = 200;
 const INQUIRY_LIMIT = 100;
+const POST_LIMIT = 100;
+
+const LOG_ACTIONS: Record<string, { label: string; className: string }> = {
+  login: { label: "로그인", className: "bg-emerald-50 text-emerald-700" },
+  logout: { label: "로그아웃", className: "bg-zinc-100 text-zinc-600" },
+  reset: { label: "비번 재설정", className: "bg-amber-50 text-amber-700" },
+};
 
 // 서버는 UTC로 돌기 때문에 시간을 한국 시간으로 맞춰 보여준다.
 function formatTime(d: Date | null) {
@@ -34,6 +43,7 @@ type UserRow = {
   id: number;
   username: string;
   nickname: string;
+  email: string | null;
   created_at: Date;
   last_login_at: Date | null;
   roll_count: number;
@@ -47,6 +57,17 @@ type InquiryRow = {
   message: string;
   lang: string;
   username: string | null;
+};
+type PostRow = {
+  id: number;
+  menu_name: string;
+  region: string;
+  store_name: string;
+  hidden: boolean;
+  created_at: Date;
+  username: string;
+  nickname: string;
+  reports: number;
 };
 type LogRow = { id: number; at: Date; username: string; nickname: string | null; action: string };
 type RollRow = {
@@ -73,7 +94,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   const sql = await db();
   const users = await sql<UserRow[]>`
-    select u.id, u.username, u.nickname, u.created_at, u.last_login_at,
+    select u.id, u.username, u.nickname, u.email, u.created_at, u.last_login_at,
       (select count(*)::int from rolls r where r.user_id = u.id) as roll_count,
       coalesce(w.credits, 0) as credits
     from users u left join wallets w on w.user_id = u.id
@@ -93,6 +114,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     select i.id, i.created_at, i.name, i.contact, i.message, i.lang, u.username
     from inquiries i left join users u on u.id = i.user_id
     order by i.created_at desc limit ${INQUIRY_LIMIT}`;
+
+  // 숨긴 글과 신고가 많은 글을 먼저 보여준다.
+  const posts = await sql<PostRow[]>`
+    select p.id, p.menu_name, p.region, p.store_name, p.hidden, p.created_at, u.username, u.nickname,
+      (select count(*)::int from post_reports r where r.post_id = p.id) as reports
+    from posts p join users u on u.id = p.user_id
+    order by p.hidden desc, reports desc, p.created_at desc
+    limit ${POST_LIMIT}`;
 
   const selected = users.find((u) => u.id === selectedId) ?? null;
   const rolls = selected
@@ -141,6 +170,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 <tr>
                   <th className={th}>아이디</th>
                   <th className={th}>닉네임</th>
+                  <th className={th}>이메일</th>
                   <th className={th}>가입일</th>
                   <th className={th}>최근 로그인</th>
                   <th className={th}>룰렛</th>
@@ -151,7 +181,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
               <tbody>
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-zinc-500">
+                    <td colSpan={8} className="py-10 text-center text-zinc-500">
                       아직 가입한 회원이 없어요.
                     </td>
                   </tr>
@@ -163,6 +193,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   >
                     <td className={`${td} font-semibold`}>{u.username}</td>
                     <td className={td}>{u.nickname}</td>
+                    <td className={td}>{u.email ?? <span className="text-zinc-400">없음</span>}</td>
                     <td className={td}>{formatTime(u.created_at)}</td>
                     <td className={td}>{formatTime(u.last_login_at)}</td>
                     <td className={td}>{u.roll_count}회</td>
@@ -229,6 +260,69 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </div>
           </section>
         )}
+
+        <section className={card}>
+          <h2 className="text-lg font-bold">📸 인증 게시판</h2>
+          <p className="mt-1 text-xs text-zinc-500">
+            숨김·신고 많은 글 먼저, 최근 {POST_LIMIT}건. 신고가 쌓이면 자동으로 숨겨지니 확인 후 삭제하거나 다시 보이게
+            하세요.
+          </p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-zinc-100">
+                <tr>
+                  <th className={th}>사진</th>
+                  <th className={th}>음식 · 가게</th>
+                  <th className={th}>작성자</th>
+                  <th className={th}>신고</th>
+                  <th className={th}>상태</th>
+                  <th className={th}>올린 날</th>
+                  <th className={th} />
+                </tr>
+              </thead>
+              <tbody>
+                {posts.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-zinc-500">
+                      아직 올라온 인증샷이 없어요.
+                    </td>
+                  </tr>
+                )}
+                {posts.map((p) => (
+                  <tr key={p.id} className={`border-b border-zinc-50 ${p.hidden ? "bg-red-50/60" : ""}`}>
+                    <td className="px-3 py-2">
+                      <a href={`/board/${p.id}`} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- 관리자 확인용 작은 사진 */}
+                        <img
+                          src={`/board/photo/${p.id}?s=thumb`}
+                          alt={`#${p.id}`}
+                          width={48}
+                          height={48}
+                          className="h-12 w-12 rounded-lg object-cover"
+                        />
+                      </a>
+                    </td>
+                    <td className={td}>
+                      <span className="font-semibold">{foodInfo(p.menu_name, p.region).label.ko}</span>
+                      <span className="ml-1 text-zinc-500">
+                        {regionLabel(p.region, "ko")} · {p.store_name}
+                      </span>
+                    </td>
+                    <td className={td}>
+                      {p.nickname} <span className="text-zinc-400">({p.username})</span>
+                    </td>
+                    <td className={`${td} ${p.reports > 0 ? "font-bold text-red-600" : ""}`}>{p.reports}</td>
+                    <td className={td}>{p.hidden ? "🚫 숨김" : "공개"}</td>
+                    <td className={td}>{formatTime(p.created_at)}</td>
+                    <td className={`${td} text-right`}>
+                      <PostButtons id={p.id} hidden={p.hidden} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className={card}>
           <h2 className="text-lg font-bold">💬 AI 상담원 문의</h2>
@@ -300,10 +394,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <td className={td}>
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          l.action === "login" ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"
+                          (LOG_ACTIONS[l.action] ?? LOG_ACTIONS.logout).className
                         }`}
                       >
-                        {l.action === "login" ? "로그인" : "로그아웃"}
+                        {LOG_ACTIONS[l.action]?.label ?? l.action}
                       </span>
                     </td>
                   </tr>

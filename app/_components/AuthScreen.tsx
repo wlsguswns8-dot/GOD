@@ -1,21 +1,24 @@
 "use client";
 
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import {
+  emailError,
   nicknameError,
+  normalizeEmail,
   normalizeNickname,
   normalizeUsername,
   passwordError,
   usernameError,
   type ActionResult,
 } from "../account";
-import { adminLogin, checkNickname, checkUsername, login, signup } from "../_actions/auth";
+import { adminLogin, checkNickname, checkUsername, login, requestPasswordReset, signup } from "../_actions/auth";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Tarp } from "./Tarp";
 import { useLang } from "./LangProvider";
 
-type Mode = "home" | "login" | "signup" | "admin";
+type Mode = "home" | "login" | "signup" | "admin" | "forgot";
 /** 중복확인 결과. 확인한 값과 지금 입력값이 다르면 다시 확인해야 한다. */
 type Check = { value: string; result: ActionResult };
 
@@ -81,6 +84,12 @@ export function AuthScreen() {
             >
               {t("auth.admin")}
             </button>
+            <Link
+              href="/board"
+              className="mt-1 rounded-2xl border-2 border-dashed border-bulb/60 px-4 py-3 text-sm font-semibold text-bulb transition hover:border-bulb"
+            >
+              {t("auth.board")}
+            </Link>
           </div>
         )}
 
@@ -92,9 +101,12 @@ export function AuthScreen() {
             action={login}
             notice={signedUp ? t("auth.signupDone") : null}
             initialId={loginId}
+            onForgot={() => open("forgot")}
             onBack={() => open("home")}
           />
         )}
+
+        {mode === "forgot" && <ForgotForm onBack={() => open("login")} />}
 
         {mode === "admin" && (
           <LoginForm key="admin" id="admin" title={t("auth.adminLogin")} action={adminLogin} onBack={() => open("home")} />
@@ -124,6 +136,7 @@ function LoginForm({
   action,
   notice,
   initialId = "",
+  onForgot,
   onBack,
 }: {
   id: string;
@@ -131,6 +144,8 @@ function LoginForm({
   action: (formData: FormData) => Promise<ActionResult>;
   notice?: string | null;
   initialId?: string;
+  /** 있으면 "비밀번호를 잊으셨나요?" 링크를 보여준다. 관리자 로그인에는 없다. */
+  onForgot?: () => void;
   onBack: () => void;
 }) {
   const { t } = useLang();
@@ -177,6 +192,11 @@ function LoginForm({
       <button type="submit" disabled={pending} className={primary}>
         {pending ? t("auth.checking") : t("auth.login")}
       </button>
+      {onForgot && (
+        <button type="button" onClick={onForgot} className="text-sm font-semibold text-bulb hover:underline">
+          {t("auth.forgot")}
+        </button>
+      )}
       <button
         type="button"
         onClick={onBack}
@@ -192,6 +212,7 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
   const { t } = useLang();
   const [username, setUsername] = useState("");
   const [nickname, setNickname] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [idCheck, setIdCheck] = useState<Check | null>(null);
   const [nickCheck, setNickCheck] = useState<Check | null>(null);
@@ -206,8 +227,10 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
   const nickStatus = nickCheck?.value === nick ? nickCheck.result : null;
   const idOk = idStatus?.ok === true;
   const nickOk = nickStatus?.ok === true;
+  const mail = normalizeEmail(email);
+  const mailError = mail ? emailError(mail) : null;
   const pwError = password ? passwordError(password) : null;
-  const canSubmit = idOk && nickOk && !!password && !pwError && !pending;
+  const canSubmit = idOk && nickOk && !!mail && !mailError && !!password && !pwError && !pending;
 
   function check(kind: "id" | "nick") {
     const value = kind === "id" ? id : nick;
@@ -287,6 +310,21 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
         )}
       </Field>
 
+      <Field label={t("auth.email")} htmlFor="signup-email">
+        <input
+          id="signup-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={t("auth.emailPlaceholder")}
+          required
+          className={input}
+        />
+        {mailError && <Message result={{ ok: false, message: t(mailError) }} />}
+      </Field>
+
       <Field label={t("auth.password")} htmlFor="signup-pw">
         <input
           id="signup-pw"
@@ -307,6 +345,46 @@ function SignupForm({ onDone, onBack }: { onDone: (username: string) => void; on
         {pending ? t("auth.signingUp") : t("auth.signup")}
       </button>
       {(!idOk || !nickOk) && <p className="-mt-2 text-xs text-chalk/60">{t("auth.needChecks")}</p>}
+      <button
+        type="button"
+        onClick={onBack}
+        className="text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
+      >
+        {t("auth.back")}
+      </button>
+    </form>
+  );
+}
+
+/** 아이디나 이메일을 받아 비밀번호 재설정 메일을 보낸다. */
+function ForgotForm({ onBack }: { onBack: () => void }) {
+  const { t } = useLang();
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      try {
+        setResult(await requestPasswordReset(formData));
+      } catch {
+        setResult({ ok: false, message: t("err.network") });
+      }
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="menu-pop grid gap-4">
+      <h2 className="font-display text-2xl">{t("auth.forgotTitle")}</h2>
+      <p className="text-sm break-keep text-chalk/70">{t("auth.forgotDesc")}</p>
+      <Field label={t("auth.identifier")} htmlFor="forgot-id">
+        <input id="forgot-id" name="identifier" autoComplete="username" required className={input} />
+      </Field>
+      <Message result={result} />
+      <button type="submit" disabled={pending || result?.ok === true} className={primary}>
+        {pending ? t("auth.sending") : t("auth.sendLink")}
+      </button>
       <button
         type="button"
         onClick={onBack}

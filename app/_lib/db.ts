@@ -84,6 +84,76 @@ function ensureSchema(sql: Sql) {
         count integer not null default 0,
         primary key (guest_key, day)
       )`;
+
+    // 비밀번호 찾기용 이메일. 예전 회원은 비어 있을 수 있다.
+    await sql`alter table users add column if not exists email text`;
+    await sql`create unique index if not exists users_email_lower on users (lower(email)) where email is not null`;
+    // 비밀번호 재설정 링크. 링크 토큰은 해시만 저장한다.
+    await sql`
+      create table if not exists password_resets (
+        token_hash text primary key,
+        user_id integer not null references users(id) on delete cascade,
+        created_at timestamptz not null default now(),
+        expires_at timestamptz not null,
+        used_at timestamptz
+      )`;
+    await sql`create index if not exists password_resets_user on password_resets (user_id, created_at desc)`;
+
+    // 룰렛이 고른 음식. 인증샷을 올리거나(done) 넘기기(skipped) 전까지 pending 으로 남아 다음 룰렛을 막는다.
+    await sql`
+      create table if not exists missions (
+        id serial primary key,
+        user_id integer not null references users(id) on delete cascade,
+        source text not null,
+        menu_name text not null,
+        region text,
+        status text not null default 'pending',
+        created_at timestamptz not null default now(),
+        resolved_at timestamptz
+      )`;
+    // 회원마다 인증 대기는 하나만 있을 수 있다.
+    await sql`create unique index if not exists missions_one_pending on missions (user_id) where status = 'pending'`;
+
+    // 인증 게시판. 사진은 줄인 JPEG 를 원본(photo)과 목록용 정사각형(thumb)으로 나눠 둔다.
+    await sql`
+      create table if not exists posts (
+        id serial primary key,
+        user_id integer not null references users(id) on delete cascade,
+        mission_id integer unique references missions(id) on delete set null,
+        menu_name text not null,
+        region text not null,
+        store_name text not null,
+        rating smallint not null check (rating between 1 and 5),
+        content text not null,
+        photo bytea not null,
+        thumb bytea not null,
+        hidden boolean not null default false,
+        created_at timestamptz not null default now()
+      )`;
+    await sql`create index if not exists posts_created on posts (created_at desc)`;
+    await sql`
+      create table if not exists post_likes (
+        post_id integer not null references posts(id) on delete cascade,
+        user_id integer not null references users(id) on delete cascade,
+        created_at timestamptz not null default now(),
+        primary key (post_id, user_id)
+      )`;
+    await sql`
+      create table if not exists post_comments (
+        id serial primary key,
+        post_id integer not null references posts(id) on delete cascade,
+        user_id integer not null references users(id) on delete cascade,
+        content text not null,
+        created_at timestamptz not null default now()
+      )`;
+    await sql`create index if not exists post_comments_post on post_comments (post_id, created_at)`;
+    await sql`
+      create table if not exists post_reports (
+        post_id integer not null references posts(id) on delete cascade,
+        user_id integer not null references users(id) on delete cascade,
+        created_at timestamptz not null default now(),
+        primary key (post_id, user_id)
+      )`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;
