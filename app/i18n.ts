@@ -847,6 +847,16 @@ const MESSAGES = {
     ja: "{food}が出た笑 あなたも回してみて！🎡",
     zh: "我抽到了{food}哈哈，你也来转一下！🎡",
   },
+  "share.panelTitle": { ko: "어디로 공유할까요?", en: "Share to…", ja: "どこにシェアする？", zh: "分享到哪里？" },
+  "share.copyLink": { ko: "🔗 링크 복사", en: "🔗 Copy link", ja: "🔗 リンクをコピー", zh: "🔗 复制链接" },
+  "share.copiedShort": { ko: "✔ 복사했어요!", en: "✔ Copied!", ja: "✔ コピーしました！", zh: "✔ 已复制！" },
+  "share.kakaoHint": {
+    ko: "카카오톡은 링크를 복사해서 채팅창에 붙여넣으면 미리보기가 떠요.",
+    en: "For KakaoTalk, paste the copied link into a chat to show a preview.",
+    ja: "カカオトークはリンクをコピーしてチャットに貼るとプレビューが出ます。",
+    zh: "KakaoTalk 请复制链接后粘贴到聊天窗口，会显示预览。",
+  },
+  "share.close": { ko: "닫기", en: "Close", ja: "閉じる", zh: "关闭" },
   "share.cardTop": { ko: "오늘 내 운명의 음식", en: "Today's destined dish", ja: "今日の運命の料理", zh: "今天的命中注定美食" },
   "share.friendPick": {
     ko: "친구가 룰렛에서 뽑은 오늘의 메뉴",

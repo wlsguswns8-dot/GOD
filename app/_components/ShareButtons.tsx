@@ -38,27 +38,69 @@ export function ShareButtons({ query, emoji, label, koName, sub, daily = false, 
   const { lang, t } = useLang();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // PC 에서 여는 공유 창
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const shareUrl = () => `${window.location.origin}/share?${new URLSearchParams(query).toString()}`;
   const shareText = t("share.text", { food: label });
+  const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
+
+  async function copyLink() {
+    const url = shareUrl();
+    const text = `${shareText} ${url}`;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // 클립보드 권한이 막힌 브라우저는 예전 방식으로 복사한다.
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      area.remove();
+    }
+    setCopied(ok);
+    // 그래도 안 되면 주소를 보여 줘서 직접 복사하게 한다.
+    setNote(ok ? t("share.copied") : url);
+  }
 
   async function shareLink() {
-    const url = shareUrl();
-    if (navigator.share) {
+    // 휴대폰은 운영체제 공유 창(카카오톡·인스타그램 등)을 쓰고, PC 는 사이트 공유 창을 연다.
+    if (isTouch() && navigator.share) {
       try {
-        await navigator.share({ title: t("site.name"), text: shareText, url });
+        await navigator.share({ title: t("site.name"), text: shareText, url: shareUrl() });
         return;
       } catch (e) {
         // 사용자가 공유 창을 닫은 것은 실패가 아니다.
         if ((e as DOMException)?.name === "AbortError") return;
       }
+      await copyLink();
+      return;
     }
-    try {
-      await navigator.clipboard.writeText(`${shareText} ${url}`);
-      setNote(t("share.copied"));
-    } catch {
-      setNote(url);
-    }
+    setCopied(false);
+    setNote(null);
+    setPanelOpen(true);
+  }
+
+  /** SNS 공유 주소. 앱 키가 필요 없는 공개 공유 주소만 쓴다. */
+  function snsLinks() {
+    const url = encodeURIComponent(shareUrl());
+    const text = encodeURIComponent(shareText);
+    return [
+      { name: "Naver", color: "#03c75a", href: `https://share.naver.com/web/shareView?url=${url}&title=${text}` },
+      { name: "Facebook", color: "#1877f2", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
+      { name: "X", color: "#000000", href: `https://twitter.com/intent/tweet?text=${text}&url=${url}` },
+      { name: "LINE", color: "#06c755", href: `https://social-plugins.line.me/lineit/share?url=${url}&text=${text}` },
+    ];
   }
 
   async function drawCard(): Promise<Blob | null> {
@@ -167,10 +209,89 @@ export function ShareButtons({ query, emoji, label, koName, sub, daily = false, 
           {t("share.image")}
         </button>
       </div>
-      {note && (
+      {note && !panelOpen && (
         <p role="status" className={`mt-2 text-xs break-all ${tone === "dark" ? "text-zinc-400" : "text-night/60"}`}>
           {note}
         </p>
+      )}
+
+      {panelOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="share-title"
+          onClick={() => setPanelOpen(false)}
+        >
+          <div
+            className="menu-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center text-zinc-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-4xl">{emoji}</p>
+            <h2 id="share-title" className="mt-2 text-lg font-bold">
+              {t("share.panelTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-zinc-500 break-keep">{label}</p>
+
+            <button
+              type="button"
+              onClick={copyLink}
+              className={`mt-5 w-full rounded-2xl px-4 py-3.5 font-bold text-white transition ${
+                copied ? "bg-emerald-600" : "bg-zinc-900 hover:bg-zinc-700"
+              }`}
+            >
+              {copied ? t("share.copiedShort") : t("share.copyLink")}
+            </button>
+            {note && !copied ? (
+              <input
+                readOnly
+                value={note}
+                onFocus={(e) => e.currentTarget.select()}
+                aria-label={t("share.copyLink")}
+                className="mt-2 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-xs text-zinc-700"
+              />
+            ) : (
+              <p className="mt-2 text-xs text-zinc-500 break-keep">{t("share.kakaoHint")}</p>
+            )}
+
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {snsLinks().map((s) => (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100"
+                >
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-black text-white"
+                    style={{ background: s.color }}
+                    aria-hidden="true"
+                  >
+                    {s.name === "Naver" ? "N" : s.name === "Facebook" ? "f" : s.name === "LINE" ? "L" : "X"}
+                  </span>
+                  {s.name}
+                </a>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={saveImage}
+              disabled={busy}
+              className="mt-4 w-full rounded-2xl border border-zinc-300 px-4 py-3 text-sm font-bold transition hover:bg-zinc-50 disabled:opacity-50"
+            >
+              {t("share.image")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelOpen(false)}
+              className="mt-3 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-800"
+            >
+              {t("share.close")}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
