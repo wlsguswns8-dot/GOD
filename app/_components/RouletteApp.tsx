@@ -10,6 +10,7 @@ import {
   FREE_ROLLS,
   MAX_PAID_ROLLS,
   PAID_ROLL_COST,
+  PROOF_BONUS_DAILY_MAX,
   PRICE_RANGES,
   SITUATIONS,
   STARVE_BONUS,
@@ -147,8 +148,10 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const freeLeft = Math.max(0, FREE_ROLLS - wallet.freeUsed);
   const paidLeft = Math.max(0, MAX_PAID_ROLLS - wallet.paidUsed);
   const chargesLeft = Math.max(0, MAX_PAID_ROLLS - wallet.charges);
-  const soldOut = freeLeft === 0 && paidLeft === 0;
-  const needsPayment = freeLeft === 0 && paidLeft > 0 && wallet.credits < PAID_ROLL_COST;
+  // 무료 → 인증 보너스 → 크래딧 순서로 쓴다.
+  const hasFreeOrBonus = freeLeft > 0 || wallet.bonus > 0;
+  const soldOut = !hasFreeOrBonus && paidLeft === 0;
+  const needsPayment = !hasFreeOrBonus && paidLeft > 0 && wallet.credits < PAID_ROLL_COST;
   const empty = pool.length === 0;
 
   // 고르는 순서: 상황(언제·누구와) → 가격대 → 룰렛
@@ -290,6 +293,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   else if (soldOut) spinLabel = t("err.soldOut");
   else if (needsPayment) spinLabel = t("spin.charge", { price: priceText(CHARGE_AMOUNT, lang) });
   else if (pending) spinLabel = t("mission.skipSpin");
+  else if (freeLeft === 0 && wallet.bonus > 0) spinLabel = t("spin.bonus", { n: wallet.bonus });
   else if (freeLeft === 0) spinLabel = t("spin.paid", { n: won(PAID_ROLL_COST) });
   else if (result) spinLabel = t("spin.again");
 
@@ -439,10 +443,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
+            <div className="mt-4 grid grid-cols-4 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
               <div>
                 <p className="text-xs text-chalk/55">{t("app.freeLeft")}</p>
                 <p className="mt-1 font-bold">{`${freeLeft} / ${FREE_ROLLS}`}</p>
+              </div>
+              <div>
+                <p className="text-xs text-bulb/80">{t("app.bonusLeft")}</p>
+                <p className="mt-1 font-bold text-bulb">{wallet.bonus}</p>
               </div>
               <div>
                 <p className="text-xs text-chalk/55">{t("app.paidLeft")}</p>
@@ -530,6 +538,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                       {t("mission.proof")}
                     </button>
                   )}
+                  {pendingInResult && (
+                    <p className="mt-2 text-sm font-bold text-tarp">
+                      {t("proof.bonusHint", { max: PROOF_BONUS_DAILY_MAX })}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -610,8 +623,9 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       {proofMission && (
         <ProofModal
           mission={proofMission}
-          onPosted={() => {
+          onPosted={(bonus) => {
             setPending(null);
+            if (bonus) setWallet((w) => ({ ...w, bonus: w.bonus + 1 }));
             // 도장판에 새 지역이 찍히도록 서버 값을 다시 받아 온다.
             router.refresh();
           }}

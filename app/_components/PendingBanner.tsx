@@ -1,6 +1,7 @@
 "use client";
 
 import { foodInfo, type Mission } from "../board";
+import { PROOF_BONUS_DAILY_MAX } from "../menus";
 import { useLang } from "./LangProvider";
 
 /** 인증 대기 중인 음식을 알려 주고 인증하거나 넘기게 한다. */
@@ -25,6 +26,9 @@ export function PendingBanner({
         {food.emoji} {food.label[lang]}
       </p>
       <p className="mt-1 text-xs break-keep text-chalk/65">{t("mission.pendingText")}</p>
+      <p className="mt-2 text-sm font-bold text-bulb break-keep">
+        {t("proof.bonusHint", { max: PROOF_BONUS_DAILY_MAX })}
+      </p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button
           type="button"

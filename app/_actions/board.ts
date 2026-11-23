@@ -12,6 +12,8 @@ import {
 } from "../board";
 import type { MessageKey } from "../i18n";
 import { db } from "../_lib/db";
+import { loadWallet } from "../_lib/wallet";
+import { PROOF_BONUS_DAILY_MAX } from "../menus";
 import { getViewer } from "../_lib/session";
 import { serverT } from "../_lib/lang";
 
@@ -42,7 +44,7 @@ async function currentUser() {
 }
 
 /** 인증샷 올리기. 인증 대기 중인 음식이 있어야 올릴 수 있고, 올리면 대기가 풀린다. */
-export async function createPost(formData: FormData): Promise<{ ok: true; postId: number } | Fail> {
+export async function createPost(formData: FormData): Promise<{ ok: true; postId: number; bonus: boolean } | Fail> {
   const user = await currentUser();
   if (!user) return fail("err.relogin");
 
@@ -79,10 +81,21 @@ export async function createPost(formData: FormData): Promise<{ ok: true; postId
                 ${photo}, ${thumb})
         returning id`;
       await tx`update missions set status = 'done', resolved_at = now() where id = ${mission.id}`;
-      return post.id;
+
+      // 인증샷을 올리면 일반 룰렛 보너스 +1. 한국 날짜로 하루 PROOF_BONUS_DAILY_MAX 번까지만 준다.
+      const [{ today }] = await tx<{ today: number }[]>`
+        select count(*)::int as today from posts
+        where user_id = ${user.id}
+          and (created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date`;
+      const bonus = today <= PROOF_BONUS_DAILY_MAX;
+      if (bonus) {
+        await loadWallet(tx, user.id, true);
+        await tx`update wallets set bonus = bonus + 1 where user_id = ${user.id}`;
+      }
+      return { postId: post.id, bonus };
     });
     if (result === null) return fail("err.missionGone");
-    return { ok: true, postId: result };
+    return { ok: true, ...result };
   } catch (e) {
     console.error("인증샷 저장 실패", e);
     return fail("err.server");

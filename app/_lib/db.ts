@@ -65,6 +65,8 @@ function ensureSchema(sql: Sql) {
         charges integer not null default 0,
         credits integer not null default 0
       )`;
+    // 인증샷 보너스 룰렛 횟수. 날짜가 바뀌어도 남는다.
+    await sql`alter table wallets add column if not exists bonus integer not null default 0`;
     // AI 상담원이 받은 문의
     await sql`
       create table if not exists inquiries (

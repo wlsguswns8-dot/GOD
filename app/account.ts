@@ -56,6 +56,8 @@ export type Wallet = {
   paidUsed: number;
   charges: number;
   credits: number;
+  /** 인증샷을 올려 받은 보너스 룰렛 횟수. 날짜가 바뀌어도 남고, 무료 횟수를 다 쓴 뒤에 쓴다. */
+  bonus: number;
 };
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };

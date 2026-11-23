@@ -9,6 +9,7 @@ import { spinDopamine } from "../_actions/rolls";
 import { SPIN_MS, Wheel, nextRotation } from "./Wheel";
 import { PendingBanner } from "./PendingBanner";
 import { ShareButtons } from "./ShareButtons";
+import { PROOF_BONUS_DAILY_MAX } from "../menus";
 import { useLang } from "./LangProvider";
 
 type Stage = "ready" | "spin";
@@ -231,6 +232,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
           >
             {t("dop.toProof")}
           </button>
+          <p className="mt-2 text-sm font-bold text-bulb">{t("proof.bonusHint", { max: PROOF_BONUS_DAILY_MAX })}</p>
           <button
             type="button"
             onClick={() => spin()}

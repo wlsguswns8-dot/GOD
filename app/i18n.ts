@@ -832,6 +832,33 @@ const MESSAGES = {
     zh: "未登录时转出的结果不会被保存。",
   },
 
+  /* 인증샷 보너스 */
+  "app.bonusLeft": { ko: "🎁 보너스", en: "🎁 Bonus", ja: "🎁 ボーナス", zh: "🎁 奖励" },
+  "spin.bonus": {
+    ko: "🎁 보너스로 돌리기 ({n}회 남음)",
+    en: "🎁 Spin with bonus ({n} left)",
+    ja: "🎁 ボーナスで回す（残り{n}回）",
+    zh: "🎁 用奖励转（剩{n}次）",
+  },
+  "proof.bonusHint": {
+    ko: "📸 인증하면 일반 룰렛 +1회! (하루 {max}번까지)",
+    en: "📸 Post a proof photo for +1 roulette spin! (up to {max} a day)",
+    ja: "📸 証拠写真を投稿すると通常ルーレット+1回！（1日{max}回まで）",
+    zh: "📸 上传打卡照片，普通轮盘+1次！（每天最多{max}次）",
+  },
+  "proof.bonusGot": {
+    ko: "🎁 일반 룰렛 보너스 +1회를 받았어요! 무료 횟수를 다 쓴 뒤에 쓸 수 있어요.",
+    en: "🎁 You got +1 bonus roulette spin! It's used after your free spins.",
+    ja: "🎁 通常ルーレットのボーナス+1回をゲット！無料回数を使い切った後に使えます。",
+    zh: "🎁 获得普通轮盘奖励+1次！免费次数用完后即可使用。",
+  },
+  "proof.bonusCap": {
+    ko: "오늘 받을 수 있는 인증 보너스(하루 {max}번)는 다 받았어요. 내일 또 인증해 주세요!",
+    en: "You've reached today's proof bonus limit ({max} a day). Come back tomorrow!",
+    ja: "今日の証拠写真ボーナス（1日{max}回）は受け取り済みです。また明日！",
+    zh: "今天的打卡奖励（每天{max}次）已领完，明天再来吧！",
+  },
+
   /* 결과 공유 */
   "share.button": { ko: "📤 공유하기", en: "📤 Share", ja: "📤 シェア", zh: "📤 分享" },
   "share.image": { ko: "🖼️ 이미지 저장", en: "🖼️ Save image", ja: "🖼️ 画像を保存", zh: "🖼️ 保存图片" },

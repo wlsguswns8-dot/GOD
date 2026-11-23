@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { PROOF_BONUS_DAILY_MAX } from "../menus";
 import Link from "next/link";
 import { CONTENT_MAX, STORE_MAX, foodInfo, type Mission } from "../board";
 import { REGIONS } from "../regions";
@@ -11,7 +12,7 @@ import { useLang } from "./LangProvider";
 type Props = {
   mission: Mission;
   /** 글이 올라가면 바로 부른다. 부모는 인증 대기를 푼다. */
-  onPosted: () => void;
+  onPosted: (bonus: boolean) => void;
   onClose: () => void;
 };
 
@@ -43,6 +44,8 @@ export function ProofModal({ mission, onPosted, onClose }: Props) {
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [postedId, setPostedId] = useState<number | null>(null);
+  // 올린 뒤 일반 룰렛 보너스를 받았는지 (하루 상한을 넘으면 못 받는다)
+  const [bonus, setBonus] = useState(false);
   const [pending, startTransition] = useTransition();
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -81,7 +84,8 @@ export function ProofModal({ mission, onPosted, onClose }: Props) {
         const res = await createPost(form);
         if (res.ok) {
           setPostedId(res.postId);
-          onPosted();
+          setBonus(res.bonus);
+          onPosted(res.bonus);
         } else setError(res.message);
       } catch {
         setError(t("err.network"));
@@ -116,6 +120,13 @@ export function ProofModal({ mission, onPosted, onClose }: Props) {
           <div className="p-6 text-center">
             <p className="text-6xl">🎉</p>
             <p className="mt-4 break-keep text-chalk/85">{t("proof.doneText")}</p>
+            <p
+              className={`mt-4 rounded-2xl px-4 py-3 text-sm font-bold break-keep ${
+                bonus ? "bg-bulb text-night" : "bg-black/25 text-chalk/75"
+              }`}
+            >
+              {bonus ? t("proof.bonusGot") : t("proof.bonusCap", { max: PROOF_BONUS_DAILY_MAX })}
+            </p>
             <div className="mt-6 grid gap-2">
               <Link
                 href={`/board/${postedId}`}
@@ -123,7 +134,11 @@ export function ProofModal({ mission, onPosted, onClose }: Props) {
               >
                 {t("proof.view")}
               </Link>
-              <button type="button" onClick={onClose} className="py-2 text-sm text-chalk/70 underline underline-offset-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="py-2 text-sm text-chalk/70 underline underline-offset-4"
+              >
                 {t("hist.close")}
               </button>
             </div>

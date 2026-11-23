@@ -531,6 +531,8 @@ export const PAID_ROLL_COST = 10000;
 export const MAX_PAID_ROLLS = 5;
 export const STARVE_BONUS = 1000;
 export const CHARGE_AMOUNT = 10000;
+/** 인증샷을 올리면 받는 보너스 룰렛 횟수의 하루 상한. 가짜 인증으로 무한히 모으는 것을 막는다. */
+export const PROOF_BONUS_DAILY_MAX = 3;
 
 export const COMMENTS: L10n[] = [
   {

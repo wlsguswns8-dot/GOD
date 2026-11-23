@@ -111,6 +111,9 @@ export async function spinRoll(input: {
     const next = { ...wallet };
     if (wallet.freeUsed < FREE_ROLLS) {
       next.freeUsed += 1;
+    } else if (wallet.bonus > 0) {
+      // 무료 횟수를 다 쓰면 인증샷으로 받은 보너스를 먼저 쓴다.
+      next.bonus -= 1;
     } else if (wallet.paidUsed >= MAX_PAID_ROLLS) {
       return { ok: false, wallet, reason: "soldOut", message: soldOutMsg };
     } else if (wallet.credits < PAID_ROLL_COST) {
