@@ -55,6 +55,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8625951731765453"
           crossOrigin="anonymous"
         />
+        {/* 구글 태그 관리자. 애드센스와 같은 이유로 일반 script 태그를 쓴다. */}
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WR48M9SK" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());",
+          }}
+        />
       </head>
       <body className="min-h-full flex flex-col">
         <LangProvider initial={lang}>{children}</LangProvider>
