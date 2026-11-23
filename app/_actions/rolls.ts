@@ -2,13 +2,10 @@
 
 import {
   CATEGORIES,
-  CHARGE_AMOUNT,
   FREE_ROLLS,
-  MAX_PAID_ROLLS,
-  PAID_ROLL_COST,
   PRICE_RANGES,
   SITUATIONS,
-  STARVE_BONUS,
+  STARVE_BONUS_ROLLS,
   STARVE_CHANCE,
   filterMenus,
   type Category,
@@ -30,14 +27,13 @@ export type SpinResult =
   | { ok: true; wallet: Wallet; starve: true; mission: null }
   | { ok: true; wallet: Wallet; starve: false; menuName: string; mission: Mission }
   | (PendingFailure & { wallet: Wallet })
-  | { ok: false; wallet: Wallet | null; reason: "payment" | "soldOut" | "invalid" | "auth"; message: string };
+  | { ok: false; wallet: Wallet | null; reason: "soldOut" | "invalid" | "auth"; message: string };
 
 export type DopamineResult =
   | { ok: true; region: string; food: string; mission: Mission }
   | PendingFailure
   | { ok: false; reason: "auth" | "error"; message: string };
 
-export type ChargeResult = { ok: boolean; wallet: Wallet | null; message?: string };
 
 function pickRandom<T>(list: T[]): T {
   return list[Math.floor(Math.random() * list.length)];
@@ -72,7 +68,7 @@ function skipId(v: unknown) {
 }
 
 /**
- * 룰렛 한 번. 횟수·크래딧 차감, 결과 뽑기, 기록 저장을 서버에서 한 번에 처리해서
+ * 룰렛 한 번. 횟수(무료·보너스) 차감, 결과 뽑기, 기록 저장을 서버에서 한 번에 처리해서
  * 브라우저를 조작해도 횟수를 늘리거나 결과를 고를 수 없게 한다.
  */
 export async function spinRoll(input: {
@@ -95,11 +91,7 @@ export async function spinRoll(input: {
   const pool = valid ? filterMenus(input.range, input.situation, input.category) : [];
   if (pool.length === 0) return { ok: false, wallet: null, reason: "invalid", message: await serverT("err.noMenu") };
 
-  const [soldOutMsg, noCreditsMsg, pendingMsg] = await Promise.all([
-    serverT("err.soldOut"),
-    serverT("err.noCredits"),
-    serverT("err.pending"),
-  ]);
+  const [soldOutMsg, pendingMsg] = await Promise.all([serverT("err.soldOut"), serverT("err.pending")]);
   const skip = skipId(input.skip);
   const sql = await db();
   return sql.begin(async (tx): Promise<SpinResult> => {
@@ -114,17 +106,14 @@ export async function spinRoll(input: {
     } else if (wallet.bonus > 0) {
       // 무료 횟수를 다 쓰면 인증샷으로 받은 보너스를 먼저 쓴다.
       next.bonus -= 1;
-    } else if (wallet.paidUsed >= MAX_PAID_ROLLS) {
-      return { ok: false, wallet, reason: "soldOut", message: soldOutMsg };
-    } else if (wallet.credits < PAID_ROLL_COST) {
-      return { ok: false, wallet, reason: "payment", message: noCreditsMsg };
     } else {
-      next.paidUsed += 1;
-      next.credits -= PAID_ROLL_COST;
+      // 오늘 무료 횟수와 보너스를 다 썼다. 인증샷을 올리면 보너스가 생긴다.
+      return { ok: false, wallet, reason: "soldOut", message: soldOutMsg };
     }
 
     const starve = Math.random() < STARVE_CHANCE;
-    if (starve) next.credits += STARVE_BONUS;
+    // 굶는다는 위로로 보너스 횟수를 준다.
+    if (starve) next.bonus += STARVE_BONUS_ROLLS;
     const candidates = pool.length > 1 ? pool.filter((m) => m.name !== input.exclude) : pool;
     const winner = pickRandom(candidates);
 
@@ -180,21 +169,6 @@ export async function skipMission(id: number): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
-/** 모의 결제로 크래딧을 충전한다. 실제 결제대행사를 붙일 때는 여기서 결제 승인을 확인한 뒤 충전한다. */
-export async function chargeCredits(): Promise<ChargeResult> {
-  const viewer = await getViewer();
-  if (viewer?.kind !== "user") return { ok: false, wallet: null, message: await serverT("err.relogin") };
-
-  const limitMsg = await serverT("err.chargeLimit");
-  const sql = await db();
-  return sql.begin(async (tx): Promise<ChargeResult> => {
-    const wallet = await loadWallet(tx, viewer.id, true);
-    if (wallet.charges >= MAX_PAID_ROLLS) return { ok: false, wallet, message: limitMsg };
-    const next = { ...wallet, charges: wallet.charges + 1, credits: wallet.credits + CHARGE_AMOUNT };
-    await saveWallet(tx, viewer.id, next);
-    return { ok: true, wallet: next };
-  });
-}
 
 export async function clearMyRolls() {
   const viewer = await getViewer();

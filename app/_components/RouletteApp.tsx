@@ -5,15 +5,12 @@ import Link from "next/link";
 import {
   CATEGORIES,
   CATEGORY_LABEL,
-  CHARGE_AMOUNT,
   COMMENTS,
   FREE_ROLLS,
-  MAX_PAID_ROLLS,
-  PAID_ROLL_COST,
   PROOF_BONUS_DAILY_MAX,
   PRICE_RANGES,
   SITUATIONS,
-  STARVE_BONUS,
+  STARVE_BONUS_ROLLS,
   STARVE_CHANCE,
   filterMenus,
   findMenu,
@@ -22,7 +19,7 @@ import {
   type PriceRange,
   type Situation,
 } from "../menus";
-import { mapSearchUrl, priceText, rangeLabel, won } from "../format";
+import { mapSearchUrl, priceText, rangeLabel } from "../format";
 import { WhoPays } from "./WhoPays";
 import { FriendsPay } from "./FriendsPay";
 import { ShareButtons } from "./ShareButtons";
@@ -31,11 +28,10 @@ import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
 import type { Mission } from "../board";
-import { chargeCredits, clearMyRolls, skipMission, spinRoll } from "../_actions/rolls";
+import { clearMyRolls, skipMission, spinRoll } from "../_actions/rolls";
 import { logout } from "../_actions/auth";
 import { SPIN_MS, Wheel, nextRotation, type WheelSlice } from "./Wheel";
 import { SkullIcon } from "./SkullIcon";
-import { PayModal } from "./PayModal";
 import { HistoryModal } from "./HistoryModal";
 import { DopamineFlow } from "./DopamineFlow";
 import { Footer } from "./Footer";
@@ -87,7 +83,7 @@ type Props = {
   nickname: string;
   /** 서버에서 불러온 이 회원의 룰렛 기록 (최신순) */
   initialHistory: HistoryEntry[];
-  /** 서버에서 불러온 이 회원의 오늘 횟수와 크래딧 */
+  /** 서버에서 불러온 이 회원의 오늘 무료 횟수와 보너스 */
   initialWallet: Wallet;
   /** 인증 대기 중인 음식. 인증하거나 넘기기 전에는 다음 룰렛을 돌릴 수 없다. */
   initialPending: Mission | null;
@@ -112,8 +108,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [payOpen, setPayOpen] = useState(false);
-  const [paying, setPaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pending, setPending] = useState(initialPending);
   // 도파민 카드가 결과로 보여주고 있는 인증 대기 음식. 이 음식은 위쪽 띠로 또 알리지 않는다.
@@ -146,12 +140,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   }, [range, situation]);
 
   const freeLeft = Math.max(0, FREE_ROLLS - wallet.freeUsed);
-  const paidLeft = Math.max(0, MAX_PAID_ROLLS - wallet.paidUsed);
-  const chargesLeft = Math.max(0, MAX_PAID_ROLLS - wallet.charges);
-  // 무료 → 인증 보너스 → 크래딧 순서로 쓴다.
-  const hasFreeOrBonus = freeLeft > 0 || wallet.bonus > 0;
-  const soldOut = !hasFreeOrBonus && paidLeft === 0;
-  const needsPayment = !hasFreeOrBonus && paidLeft > 0 && wallet.credits < PAID_ROLL_COST;
+  // 무료 → 인증 보너스 순서로 쓴다. 둘 다 없으면 오늘은 끝.
+  const soldOut = freeLeft === 0 && wallet.bonus === 0;
   const empty = pool.length === 0;
 
   // 고르는 순서: 상황(언제·누구와) → 가격대 → 룰렛
@@ -190,10 +180,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
 
   async function spin() {
     if (spinning || soldOut || empty) return;
-    if (needsPayment) {
-      setPayOpen(true);
-      return;
-    }
     setSpinning(true);
     setResult(null);
     setError(null);
@@ -211,8 +197,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       if (res?.wallet) setWallet(res.wallet);
       // 다른 창에서 돌린 룰렛이 인증 대기 중이면 그걸 보여준다.
       if (res?.reason === "pending") setPending(res.pending);
-      if (res?.reason === "payment") setPayOpen(true);
-      else setError(res?.message ?? t("err.network"));
+      setError(res?.message ?? t("err.network"));
       return;
     }
 
@@ -265,21 +250,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     }
   }
 
-  async function pay() {
-    if (paying || chargesLeft === 0) return;
-    setPaying(true);
-    try {
-      const res = await chargeCredits();
-      if (res.wallet) setWallet(res.wallet);
-      if (res.ok) setPayOpen(false);
-      else setError(res.message ?? null);
-    } catch {
-      setError(t("err.payment"));
-    } finally {
-      setPaying(false);
-    }
-  }
-
   // 굶는다가 나오면 천막 알전구가 꺼진다.
   const lightsOut = result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
@@ -291,10 +261,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   if (spinning) spinLabel = t("spin.spinning");
   else if (empty) spinLabel = t("err.noMenu");
   else if (soldOut) spinLabel = t("err.soldOut");
-  else if (needsPayment) spinLabel = t("spin.charge", { price: priceText(CHARGE_AMOUNT, lang) });
   else if (pending) spinLabel = t("mission.skipSpin");
   else if (freeLeft === 0 && wallet.bonus > 0) spinLabel = t("spin.bonus", { n: wallet.bonus });
-  else if (freeLeft === 0) spinLabel = t("spin.paid", { n: won(PAID_ROLL_COST) });
   else if (result) spinLabel = t("spin.again");
 
   const chip = (active: boolean) =>
@@ -443,7 +411,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-4 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
               <div>
                 <p className="text-xs text-chalk/55">{t("app.freeLeft")}</p>
                 <p className="mt-1 font-bold">{`${freeLeft} / ${FREE_ROLLS}`}</p>
@@ -451,14 +419,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
               <div>
                 <p className="text-xs text-bulb/80">{t("app.bonusLeft")}</p>
                 <p className="mt-1 font-bold text-bulb">{wallet.bonus}</p>
-              </div>
-              <div>
-                <p className="text-xs text-chalk/55">{t("app.paidLeft")}</p>
-                <p className="mt-1 font-bold">{`${paidLeft} / ${MAX_PAID_ROLLS}`}</p>
-              </div>
-              <div>
-                <p className="text-xs text-chalk/55">{t("app.credits")}</p>
-                <p className="mt-1 font-bold">{won(wallet.credits)}</p>
               </div>
             </div>
 
@@ -550,7 +510,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                 <div className="menu-pop mt-6 rounded-3xl bg-black/40 px-4 py-6">
                   <SkullIcon />
                   <span className="mt-3 inline-block rounded-full bg-bulb px-3 py-1 text-xs font-bold text-night">
-                    {t("app.starveBonus", { n: won(STARVE_BONUS) })}
+                    {t("app.starveBonus", { n: STARVE_BONUS_ROLLS })}
                   </span>
                   <p className="mt-3 font-display text-5xl">{t("starve")}</p>
                   <p className="mt-3 text-lg font-semibold text-chalk/80">{t("app.zeroPrice")}</p>
@@ -574,17 +534,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
             )}
 
             <p className="mt-3 text-xs leading-5 text-chalk/55">
-              {t("app.footnote1", {
-                count: pool.length,
-                free: FREE_ROLLS,
-                cost: priceText(PAID_ROLL_COST, lang),
-                max: MAX_PAID_ROLLS,
-                total: priceText(PAID_ROLL_COST * MAX_PAID_ROLLS, lang),
-              })}
+              {t("app.footnote1", { count: pool.length, free: FREE_ROLLS, max: PROOF_BONUS_DAILY_MAX })}
               <br />
               {t("app.footnote2")}
               <br />
-              {t("app.footnote3", { pct: Math.round(STARVE_CHANCE * 100), bonus: won(STARVE_BONUS) })}
+              {t("app.footnote3", { pct: Math.round(STARVE_CHANCE * 100), n: STARVE_BONUS_ROLLS })}
             </p>
           </div>
         )}
@@ -609,16 +563,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       </section>
 
       <Footer />
-
-      {payOpen && (
-        <PayModal
-          credits={wallet.credits}
-          chargesLeft={chargesLeft}
-          paying={paying}
-          onPay={pay}
-          onClose={() => setPayOpen(false)}
-        />
-      )}
 
       {proofMission && (
         <ProofModal

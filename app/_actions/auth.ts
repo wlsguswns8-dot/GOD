@@ -15,6 +15,7 @@ import {
   type ActionResult,
 } from "../account";
 import { db, isUniqueViolation } from "../_lib/db";
+import { clearFailures, clientIp, isLocked, recordFailure } from "../_lib/login-guard";
 import { hashPassword, verifyPassword } from "../_lib/password";
 import { createSession, destroySession, getViewer } from "../_lib/session";
 import { getLang, serverT } from "../_lib/lang";
@@ -28,8 +29,9 @@ const RESET_MINUTES = 30;
 /** 한 회원에게 하루에 보낼 수 있는 재설정 메일 수 */
 const RESET_DAILY_LIMIT = 5;
 
-// 관리자 비밀번호는 원문 대신 해시만 코드에 둔다.
+// 관리자 비밀번호는 원문 대신 해시만 둔다. 환경변수 ADMIN_PASSWORD_HASH 가 있으면 그것을 쓴다.
 const ADMIN_PASSWORD_HASH =
+  process.env.ADMIN_PASSWORD_HASH ||
   "scrypt$2457954a7d20e2dc675c911845116c45$2ae4fb3926cb181f0073ab90106fe38f9da84e9d5f7c1cb7d1e2565f01e208a7ffa867c42b9d433b01d29b71f0e669ff91bb3c3f328913cb998af792845a11af";
 
 // 안내 문구는 사용자가 고른 언어로 돌려준다.
@@ -105,10 +107,16 @@ export async function login(formData: FormData): Promise<ActionResult> {
 
   try {
     const sql = await db();
+    const ip = await clientIp();
+    if (await isLocked(sql, username, ip)) return fail("err.tooManyLogins");
     const [user] = await sql<{ id: number; password_hash: string }[]>`
       select id, password_hash from users where username = ${username}`;
-    if (!user || !(await verifyPassword(password, user.password_hash))) return fail("err.login");
+    if (!user || !(await verifyPassword(password, user.password_hash))) {
+      await recordFailure(sql, username, ip);
+      return fail("err.login");
+    }
 
+    await clearFailures(sql, username);
     await sql`update users set last_login_at = now() where id = ${user.id}`;
     await sql`insert into login_logs (user_id, username, action) values (${user.id}, ${username}, 'login')`;
     await createSession({ userId: user.id });
@@ -122,12 +130,17 @@ export async function login(formData: FormData): Promise<ActionResult> {
 export async function adminLogin(formData: FormData): Promise<ActionResult> {
   const username = field(formData, "username").trim();
   const password = field(formData, "password");
-  if (username !== ADMIN_USERNAME || !(await verifyPassword(password, ADMIN_PASSWORD_HASH))) {
-    return fail("err.adminLogin");
-  }
 
   try {
     const sql = await db();
+    // 관리자는 아이디와 상관없이 하나의 계정으로 센다.
+    const ip = await clientIp();
+    if (await isLocked(sql, ADMIN_USERNAME, ip)) return fail("err.tooManyLogins");
+    if (username !== ADMIN_USERNAME || !(await verifyPassword(password, ADMIN_PASSWORD_HASH))) {
+      await recordFailure(sql, ADMIN_USERNAME, ip);
+      return fail("err.adminLogin");
+    }
+    await clearFailures(sql, ADMIN_USERNAME);
     await sql`insert into login_logs (user_id, username, action) values (null, ${ADMIN_USERNAME}, 'login')`;
     await createSession({ admin: true });
   } catch (e) {

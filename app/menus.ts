@@ -527,10 +527,8 @@ export function filterMenus(range: PriceRange, situation: Situation, category: C
 export const STARVE_CHANCE = 0.05;
 
 export const FREE_ROLLS = 3;
-export const PAID_ROLL_COST = 10000;
-export const MAX_PAID_ROLLS = 5;
-export const STARVE_BONUS = 1000;
-export const CHARGE_AMOUNT = 10000;
+/** 굶는다가 나오면 위로로 주는 보너스 룰렛 횟수 */
+export const STARVE_BONUS_ROLLS = 1;
 /** 인증샷을 올리면 받는 보너스 룰렛 횟수의 하루 상한. 가짜 인증으로 무한히 모으는 것을 막는다. */
 export const PROOF_BONUS_DAILY_MAX = 3;
 

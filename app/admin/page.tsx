@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { rangeLabel, won } from "../format";
 import type { PriceRange } from "../menus";
 import { logout } from "../_actions/auth";
 import { db } from "../_lib/db";
 import { getViewer } from "../_lib/session";
+import { BoardShell } from "../board/BoardShell";
+import { AdminLogin } from "./AdminLogin";
 import { DeleteUserButton } from "./DeleteUserButton";
 import { PostButtons } from "./PostButtons";
 import { foodInfo, regionLabel } from "../board";
@@ -47,7 +48,7 @@ type UserRow = {
   created_at: Date;
   last_login_at: Date | null;
   roll_count: number;
-  credits: number;
+  bonus: number;
 };
 type InquiryRow = {
   id: number;
@@ -87,7 +88,14 @@ const td = "whitespace-nowrap px-3 py-2.5";
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const viewer = await getViewer();
-  if (viewer?.kind !== "admin") redirect("/");
+  // 관리자가 아니면 로그인 창만 보여준다. 첫 화면에는 관리자 버튼이 없다.
+  if (viewer?.kind !== "admin") {
+    return (
+      <BoardShell back={{ href: "/", label: "← 처음으로" }}>
+        <AdminLogin />
+      </BoardShell>
+    );
+  }
 
   const params = await searchParams;
   const selectedId = Number(typeof params.user === "string" ? params.user : NaN);
@@ -96,7 +104,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const users = await sql<UserRow[]>`
     select u.id, u.username, u.nickname, u.email, u.created_at, u.last_login_at,
       (select count(*)::int from rolls r where r.user_id = u.id) as roll_count,
-      coalesce(w.credits, 0) as credits
+      coalesce(w.bonus, 0) as bonus
     from users u left join wallets w on w.user_id = u.id
     order by u.created_at desc`;
   const logs = await sql<LogRow[]>`
@@ -174,7 +182,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   <th className={th}>가입일</th>
                   <th className={th}>최근 로그인</th>
                   <th className={th}>룰렛</th>
-                  <th className={th}>크래딧</th>
+                  <th className={th}>보너스 횟수</th>
                   <th className={th} />
                 </tr>
               </thead>
@@ -197,7 +205,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <td className={td}>{formatTime(u.created_at)}</td>
                     <td className={td}>{formatTime(u.last_login_at)}</td>
                     <td className={td}>{u.roll_count}회</td>
-                    <td className={td}>{won(u.credits)}</td>
+                    <td className={td}>{u.bonus}</td>
                     <td className={`${td} text-right`}>
                       <Link
                         href={`/admin?user=${u.id}#rolls`}

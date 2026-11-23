@@ -11,14 +11,14 @@ import {
   usernameError,
   type ActionResult,
 } from "../account";
-import { adminLogin, checkNickname, checkUsername, login, requestPasswordReset, signup } from "../_actions/auth";
+import { checkNickname, checkUsername, login, requestPasswordReset, signup } from "../_actions/auth";
 import { DopamineFlow } from "./DopamineFlow";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Tarp } from "./Tarp";
 import { useLang } from "./LangProvider";
 
-type Mode = "home" | "login" | "signup" | "admin" | "forgot";
+type Mode = "home" | "login" | "signup" | "forgot";
 /** 중복확인 결과. 확인한 값과 지금 입력값이 다르면 다시 확인해야 한다. */
 type Check = { value: string; result: ActionResult };
 
@@ -83,15 +83,6 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
             >
               {t("auth.signup")}
             </button>
-            <button
-              type="button"
-              onClick={() => open("admin")}
-              title={t("auth.adminLogin")}
-              aria-label={t("auth.adminLogin")}
-              className="px-1 text-sm opacity-50 hover:opacity-100"
-            >
-              🔐
-            </button>
           </div>
         </section>
       ) : (
@@ -110,16 +101,6 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
           )}
 
           {mode === "forgot" && <ForgotForm onBack={() => open("login")} />}
-
-          {mode === "admin" && (
-            <LoginForm
-              key="admin"
-              id="admin"
-              title={t("auth.adminLogin")}
-              action={adminLogin}
-              onBack={() => open("home")}
-            />
-          )}
 
           {mode === "signup" && (
             <SignupForm
@@ -154,7 +135,8 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
   );
 }
 
-function LoginForm({
+/** 로그인 창. 관리자 로그인(/admin)에서도 같이 쓴다. */
+export function LoginForm({
   id,
   title,
   action,
@@ -170,7 +152,8 @@ function LoginForm({
   initialId?: string;
   /** 있으면 "비밀번호를 잊으셨나요?" 링크를 보여준다. 관리자 로그인에는 없다. */
   onForgot?: () => void;
-  onBack: () => void;
+  /** 있으면 아래에 "돌아가기" 링크를 보여준다. 위에 돌아가기 링크가 따로 있는 화면에서는 뺀다. */
+  onBack?: () => void;
 }) {
   const { t } = useLang();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -221,13 +204,15 @@ function LoginForm({
           {t("auth.forgot")}
         </button>
       )}
-      <button
-        type="button"
-        onClick={onBack}
-        className="text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
-      >
-        {t("auth.back")}
-      </button>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
+        >
+          {t("auth.back")}
+        </button>
+      )}
     </form>
   );
 }

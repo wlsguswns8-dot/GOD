@@ -65,6 +65,13 @@ function ensureSchema(sql: Sql) {
         charges integer not null default 0,
         credits integer not null default 0
       )`;
+    // 로그인 실패 기록. 비밀번호 대입 공격을 막는 데 쓴다. key 는 account:아이디 또는 ip:주소
+    await sql`
+      create table if not exists login_failures (
+        key text not null,
+        at timestamptz not null default now()
+      )`;
+    await sql`create index if not exists login_failures_key_at on login_failures (key, at)`;
     // 인증샷 보너스 룰렛 횟수. 날짜가 바뀌어도 남는다.
     await sql`alter table wallets add column if not exists bonus integer not null default 0`;
     // AI 상담원이 받은 문의

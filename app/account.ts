@@ -50,12 +50,10 @@ export type HistoryEntry = {
   starve: boolean;
 };
 
-/** 회원별 오늘의 룰렛 횟수와 크래딧. 횟수는 한국시간 자정마다 0으로 돌아가고 크래딧은 남는다. */
+/** 회원별 룰렛 횟수. 무료 횟수는 한국시간 자정마다 0으로 돌아가고 인증 보너스는 남는다. */
 export type Wallet = {
+  /** 오늘 쓴 무료 횟수. 한국 시간 자정에 0으로 돌아간다. */
   freeUsed: number;
-  paidUsed: number;
-  charges: number;
-  credits: number;
   /** 인증샷을 올려 받은 보너스 룰렛 횟수. 날짜가 바뀌어도 남고, 무료 횟수를 다 쓴 뒤에 쓴다. */
   bonus: number;
 };
