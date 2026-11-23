@@ -22,6 +22,7 @@ import {
   type Situation,
 } from "../menus";
 import { mapSearchUrl, priceText, rangeLabel, won } from "../format";
+import { WhoPays } from "./WhoPays";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
 import type { Mission } from "../board";
@@ -513,6 +514,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                   >
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
+                  {situation === "데이트" && <WhoPays key={result.missionId} />}
                   {pendingInResult && (
                     <button
                       type="button"

@@ -619,6 +619,17 @@ const MESSAGES = {
     ja: "通報しました。管理者が確認します。",
   },
   "foot.board": { ko: "📸 인증 게시판", en: "📸 Photo board", ja: "📸 認証掲示板" },
+  /* 데이트 메뉴가 나오면 누가 계산할지 정하기 */
+  "who.title": { ko: "누가 쏠까?", en: "Who's paying?", ja: "誰がおごる？" },
+  "who.man": { ko: "남자", en: "Him", ja: "男性" },
+  "who.woman": { ko: "여자", en: "Her", ja: "女性" },
+  "who.dutch": { ko: "더치페이", en: "Split it", ja: "割り勘" },
+  "who.spin": { ko: "누가 쏠지 정하기", en: "Decide who pays", ja: "誰がおごるか決める" },
+  "who.again": { ko: "다시 정하기", en: "Try again", ja: "もう一度" },
+  "who.rolling": { ko: "두근두근...", en: "Drumroll...", ja: "ドキドキ..." },
+  "who.manPays": { ko: "오늘은 남자가 쏜다! 🎉", en: "He's paying tonight! 🎉", ja: "今日は男性のおごり！🎉" },
+  "who.womanPays": { ko: "오늘은 여자가 쏜다! 🎉", en: "She's paying tonight! 🎉", ja: "今日は女性のおごり！🎉" },
+  "who.dutchPays": { ko: "사이좋게 더치페이! 🤝", en: "Split it fair and square! 🤝", ja: "仲良く割り勘！🤝" },
   "foot.class": { ko: "2026 웹페이지 만들기 수업", en: "2026 Web Page Making Class", ja: "2026 ウェブページ制作の授業" },
 
   /* 누구나 볼 수 있는 읽을거리 페이지 */
