@@ -7,6 +7,7 @@ import { getLang } from "../_lib/lang";
 import { formatDate, listPosts, type PostSummary } from "../_lib/board-data";
 import { BoardShell } from "./BoardShell";
 import { Stars } from "./Stars";
+import { PopularPosts } from "./PopularPosts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
@@ -46,6 +47,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
     <BoardShell back={{ href: "/", label: t("board.home") }}>
       <h2 className="mt-3 font-display text-3xl">{t("board.title")}</h2>
       <p className="mt-1 font-hand text-2xl leading-tight break-keep text-bulb">{t("board.desc")}</p>
+      {!q && page === 1 && <PopularPosts lang={lang} />}
 
       <Form action="/board" className="mt-5 flex gap-2" role="search">
         <input

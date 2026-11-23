@@ -831,6 +831,75 @@ const MESSAGES = {
     ja: "ログインしていない結果は保存されません。",
     zh: "未登录时转出的结果不会被保存。",
   },
+
+  /* 결과 공유 */
+  "share.button": { ko: "📤 공유하기", en: "📤 Share", ja: "📤 シェア", zh: "📤 分享" },
+  "share.image": { ko: "🖼️ 이미지 저장", en: "🖼️ Save image", ja: "🖼️ 画像を保存", zh: "🖼️ 保存图片" },
+  "share.copied": {
+    ko: "링크를 복사했어요! 친구에게 붙여넣어 보내세요.",
+    en: "Link copied! Paste it to your friends.",
+    ja: "リンクをコピーしました！友達に送ってね。",
+    zh: "链接已复制！发给朋友吧。",
+  },
+  "share.text": {
+    ko: "{food} 나왔어요 ㅋㅋ 너도 돌려봐! 🎡",
+    en: "I got {food} lol — spin yours! 🎡",
+    ja: "{food}が出た笑 あなたも回してみて！🎡",
+    zh: "我抽到了{food}哈哈，你也来转一下！🎡",
+  },
+  "share.cardTop": { ko: "오늘 내 운명의 음식", en: "Today's destined dish", ja: "今日の運命の料理", zh: "今天的命中注定美食" },
+  "share.friendPick": {
+    ko: "친구가 룰렛에서 뽑은 오늘의 메뉴",
+    en: "Your friend's roulette pick for today",
+    ja: "友達がルーレットで引いた今日のメニュー",
+    zh: "朋友用轮盘抽到的今日菜单",
+  },
+  "share.tryMine": { ko: "🔥 나도 돌려보기", en: "🔥 Spin mine too", ja: "🔥 自分も回す", zh: "🔥 我也来转" },
+
+  /* 오늘의 도파민 */
+  "daily.button": { ko: "📅 오늘의 도파민 돌리기", en: "📅 Spin today's dopamine", ja: "📅 今日のドーパミンを回す", zh: "📅 转今日多巴胺" },
+  "daily.hint": {
+    ko: "오늘은 누가 돌려도 같은 결과! 친구랑 비교해 보세요.",
+    en: "Same result for everyone today — compare with friends!",
+    ja: "今日は誰が回しても同じ結果！友達と比べてみて。",
+    zh: "今天谁转都是同一个结果！和朋友比比看。",
+  },
+  "daily.badge": { ko: "📅 오늘의 도파민", en: "📅 Today's dopamine", ja: "📅 今日のドーパミン", zh: "📅 今日多巴胺" },
+
+  /* 친구들 중 계산할 사람 뽑기 */
+  "friends.title": { ko: "🍻 오늘 누가 쏠까?", en: "🍻 Who's paying today?", ja: "🍻 今日は誰のおごり？", zh: "🍻 今天谁请客？" },
+  "friends.desc": {
+    ko: "같이 먹는 사람 이름을 적고 룰렛으로 정해요.",
+    en: "Enter everyone's name and let the roulette decide.",
+    ja: "一緒に食べる人の名前を入れてルーレットで決めよう。",
+    zh: "写下一起吃饭的人，让轮盘来决定。",
+  },
+  "friends.placeholder": { ko: "이름 {n}", en: "Name {n}", ja: "名前 {n}", zh: "名字 {n}" },
+  "friends.add": { ko: "+ 사람 추가", en: "+ Add person", ja: "+ 人を追加", zh: "+ 添加" },
+  "friends.remove": { ko: "{name} 빼기", en: "Remove {name}", ja: "{name}を外す", zh: "移除{name}" },
+  "friends.spin": { ko: "계산할 사람 뽑기", en: "Pick who pays", ja: "支払う人を決める", zh: "抽出买单的人" },
+  "friends.again": { ko: "다시 뽑기", en: "Pick again", ja: "もう一度", zh: "再抽一次" },
+  "friends.result": { ko: "🎉 오늘은 {name} 님이 쏜다!", en: "🎉 {name} is paying today!", ja: "🎉 今日は{name}さんのおごり！", zh: "🎉 今天{name}请客！" },
+  "friends.need": {
+    ko: "이름을 2명 이상 적어 주세요.",
+    en: "Enter at least 2 names.",
+    ja: "名前を2人以上入れてください。",
+    zh: "请至少填写2个名字。",
+  },
+
+  /* 지역 정복 도장판 */
+  "stamps.title": { ko: "🗺️ 지역 정복 {n}/{total}", en: "🗺️ Regions conquered {n}/{total}", ja: "🗺️ 地域制覇 {n}/{total}", zh: "🗺️ 地区征服 {n}/{total}" },
+  "stamps.desc": {
+    ko: "인증샷을 올린 지역에 도장이 찍혀요. 전국을 정복해 보세요!",
+    en: "Post a proof photo to stamp a region. Conquer all of Korea!",
+    ja: "証拠写真を投稿した地域にスタンプ。全国制覇を目指そう！",
+    zh: "上传打卡照片的地区会盖章。征服全韩国吧！",
+  },
+  "stamps.done": { ko: "🏆 전국 정복 완료!", en: "🏆 All of Korea conquered!", ja: "🏆 全国制覇達成！", zh: "🏆 已征服全韩国！" },
+  "stamps.stamped": { ko: "정복", en: "Done", ja: "制覇", zh: "已征服" },
+
+  /* 이번 주 인기 인증 */
+  "popular.title": { ko: "🔥 이번 주 인기 인증", en: "🔥 This week's top photos", ja: "🔥 今週の人気投稿", zh: "🔥 本周热门打卡" },
 } satisfies Record<string, L10n>;
 
 export type MessageKey = keyof typeof MESSAGES;

@@ -17,7 +17,7 @@ import {
 } from "../menus";
 import type { Wallet } from "../account";
 import type { Mission } from "../board";
-import { REGIONS } from "../regions";
+import { REGIONS, dailyDopamine, kstDay } from "../regions";
 import { db } from "../_lib/db";
 import { getViewer } from "../_lib/session";
 import { loadWallet, saveWallet } from "../_lib/wallet";
@@ -140,7 +140,8 @@ export async function spinRoll(input: {
 }
 
 /** 도파민 모드 룰렛. 지역과 음식을 서버에서 뽑고 인증 대기로 남긴다. 무료 횟수는 쓰지 않는다. */
-export async function spinDopamine(input: { skip: number | null }): Promise<DopamineResult> {
+/** 도파민 룰렛. daily 면 오늘의 도파민(그날 모두 같은 결과)을 뽑는다. */
+export async function spinDopamine(input: { skip: number | null; daily?: boolean }): Promise<DopamineResult> {
   const viewer = await getViewer();
   if (viewer?.kind !== "user") return { ok: false, reason: "auth", message: await serverT("err.relogin") };
 
@@ -154,8 +155,9 @@ export async function spinDopamine(input: { skip: number | null }): Promise<Dopa
       const blocked = await checkPending(tx, viewer.id, skip);
       if (blocked) return { ok: false, reason: "pending", pending: blocked, message: pendingMsg };
 
-      const region = pickRandom(REGIONS);
-      const food = pickRandom(region.foods);
+      const today = input?.daily === true ? dailyDopamine(kstDay()) : null;
+      const region = today?.region ?? pickRandom(REGIONS);
+      const food = today?.food ?? pickRandom(region.foods);
       await commitSkip(tx, viewer.id, skip);
       const mission = await insertMission(tx, viewer.id, { source: "dopamine", menuName: food.name.ko, region: region.id });
       return { ok: true, region: region.id, food: food.name.ko, mission };

@@ -61,6 +61,32 @@ export async function listPosts(query: string, page: number) {
   return { posts: rows.slice(0, PAGE_SIZE), hasNext: rows.length > PAGE_SIZE };
 }
 
+/** 이번 주 인기 인증. 최근 7일 글 가운데 좋아요가 1개 이상인 글을 좋아요 순으로. */
+export async function listPopularPosts(limit = 3) {
+  const sql = await db();
+  return sql<PostSummary[]>`
+    select * from (
+      select p.id, p.menu_name, p.region, p.store_name, p.rating, p.created_at, u.nickname,
+        coalesce(m.source = 'dopamine', false) as dopamine,
+        (select count(*)::int from post_likes l where l.post_id = p.id) as likes,
+        (select count(*)::int from post_comments c where c.post_id = p.id) as comments
+      from posts p
+        join users u on u.id = p.user_id
+        left join missions m on m.id = p.mission_id
+      where not p.hidden and p.created_at > now() - interval '7 days'
+    ) t
+    where likes > 0
+    order by likes desc, created_at desc, id desc
+    limit ${limit}`;
+}
+
+/** 지역 정복 도장판. 회원이 인증샷을 올린 지역들. */
+export async function listStampedRegions(userId: number) {
+  const sql = await db();
+  const rows = await sql<{ region: string }[]>`select distinct region from posts where user_id = ${userId}`;
+  return rows.map((r) => r.region);
+}
+
 /** 글 하나. 숨긴 글도 돌려주니 보여줄지는 부르는 쪽에서 정한다. 메타데이터와 화면이 한 번만 읽도록 요청 안에서 재사용한다. */
 export const getPost = cache(async (id: number, viewerId: number | null) => {
   const sql = await db();

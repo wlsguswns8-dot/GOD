@@ -252,3 +252,34 @@ export const REGIONS: Region[] = [
     ],
   },
 ];
+
+/** 한국 시간 기준 오늘 날짜 (YYYY-MM-DD). 브라우저와 서버가 같은 날짜를 쓰게 한다. */
+export function kstDay(now = new Date()) {
+  return now.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
+
+/** 같은 문자열이면 항상 같은 값이 나오는 간단한 해시 (FNV-1a). */
+function hash(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/** 오늘의 도파민. 같은 날에는 누가 돌려도 같은 지역과 음식이 나온다. */
+export function dailyDopamine(day: string) {
+  const h = hash(`dopamine-${day}`);
+  const index = h % REGIONS.length;
+  const region = REGIONS[index];
+  const food = region.foods[Math.floor(h / REGIONS.length) % region.foods.length];
+  return { index, region, food };
+}
+
+/** 저장된 지역 id 와 음식 이름으로 지역 음식을 찾는다. 공유 주소를 풀 때 쓴다. */
+export function findRegionFood(regionId: string, foodKo: string) {
+  const region = REGIONS.find((r) => r.id === regionId);
+  const food = region?.foods.find((f) => f.name.ko === foodKo);
+  return region && food ? { region, food } : null;
+}

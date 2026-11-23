@@ -5,6 +5,7 @@ import { translate, type MessageKey } from "../i18n";
 import { getLang } from "../_lib/lang";
 import { listPosts, type PostSummary } from "../_lib/board-data";
 import { Stars } from "../board/Stars";
+import { PopularPosts } from "../board/PopularPosts";
 
 const RECENT_POSTS = 10;
 
@@ -54,7 +55,10 @@ export async function HomeExplore() {
           <ul lang="ko" className="mt-3 grid gap-2">
             {GUIDES.map((g) => (
               <li key={g.slug}>
-                <Link href={`/guide/${g.slug}`} className="block rounded-xl bg-black/20 px-4 py-3 transition hover:bg-black/35">
+                <Link
+                  href={`/guide/${g.slug}`}
+                  className="block rounded-xl bg-black/20 px-4 py-3 transition hover:bg-black/35"
+                >
                   <span className="font-semibold break-keep">
                     {g.emoji} {g.title}
                   </span>
@@ -73,6 +77,7 @@ export async function HomeExplore() {
             {t("home.recentMore")}
           </Link>
         </div>
+        <PopularPosts lang={lang} />
 
         {posts.length === 0 ? (
           <p className="mt-4 rounded-2xl bg-black/20 px-4 py-10 text-center text-sm text-chalk/70 break-keep">

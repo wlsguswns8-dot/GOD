@@ -2,16 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { REGIONS, type Region, type RegionFood } from "../regions";
+import { REGIONS, dailyDopamine, kstDay, type Region, type RegionFood } from "../regions";
 import type { Mission } from "../board";
 import { mapSearchUrl } from "../format";
 import { spinDopamine } from "../_actions/rolls";
 import { SPIN_MS, Wheel, nextRotation } from "./Wheel";
 import { PendingBanner } from "./PendingBanner";
+import { ShareButtons } from "./ShareButtons";
 import { useLang } from "./LangProvider";
 
 type Stage = "ready" | "spin";
-type Pick = { region: Region; food: RegionFood; missionId: number };
+type Pick = { region: Region; food: RegionFood; missionId: number; daily: boolean };
 
 const FOOD_DELAY_MS = 900;
 
@@ -65,7 +66,8 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
     return () => list.forEach(clearTimeout);
   }, []);
 
-  async function spin() {
+  /** daily 가 true 면 오늘의 도파민. 그날은 누가 돌려도 같은 지역과 음식이 나온다. */
+  async function spin(daily = false) {
     if (spinning) return;
     setError(null);
     setSpinning(true);
@@ -73,10 +75,11 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
     setShowFood(false);
 
     if (guest) {
-      const index = Math.floor(Math.random() * REGIONS.length);
+      const today = daily ? dailyDopamine(kstDay()) : null;
+      const index = today?.index ?? Math.floor(Math.random() * REGIONS.length);
       const region = REGIONS[index];
-      const food = region.foods[Math.floor(Math.random() * region.foods.length)];
-      setPick({ region, food, missionId: -1 });
+      const food = today?.food ?? region.foods[Math.floor(Math.random() * region.foods.length)];
+      setPick({ region, food, missionId: -1, daily });
       setRotation((r) => nextRotation(r, index, REGIONS.length));
       timers.current.push(
         setTimeout(() => {
@@ -91,7 +94,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
     // 지역과 음식은 서버가 뽑고 인증 대기로 남긴다. 대기 중인 음식이 있으면 넘기고 돌린다.
     let res;
     try {
-      res = await spinDopamine({ skip: pending?.id ?? null });
+      res = await spinDopamine({ skip: pending?.id ?? null, daily });
     } catch {
       res = null;
     }
@@ -109,7 +112,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
     const region = REGIONS[index];
     const food = region.foods.find((f) => f.name.ko === res.food) ?? region.foods[0];
     const mission = res.mission;
-    setPick({ region, food, missionId: mission.id });
+    setPick({ region, food, missionId: mission.id, daily });
     setRotation((r) => nextRotation(r, index, REGIONS.length));
     timers.current.push(
       setTimeout(() => {
@@ -170,6 +173,11 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
       <div aria-live="polite">
         {showRegion && pick && (
           <div className="menu-pop mt-6 rounded-3xl border border-red-600/40 bg-red-950/60 px-4 py-6">
+            {pick.daily && (
+              <p className="mb-3 inline-block rounded-full bg-bulb px-3 py-1 text-xs font-bold text-night">
+                {t("daily.badge")}
+              </p>
+            )}
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-red-400">{t("dop.region")}</p>
             <p className="dopamine-shout mt-2 text-4xl font-black text-red-500 break-keep">
               📍 {pick.region.name[lang]}
@@ -192,6 +200,14 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                 >
                   {t("dop.find", { region: pick.region.short[lang], food: pick.food.name[lang] })}
                 </a>
+                <ShareButtons
+                  query={{ r: pick.region.id, f: pick.food.name.ko, ...(pick.daily ? { d: "1" } : {}) }}
+                  emoji={pick.food.emoji}
+                  label={pick.food.name[lang]}
+                  koName={pick.food.name.ko}
+                  sub={pick.region.name[lang]}
+                  daily={pick.daily}
+                />
               </div>
             ) : (
               <p className="mt-5 animate-pulse text-lg font-bold text-red-300">{t("dop.picking")}</p>
@@ -217,7 +233,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
           </button>
           <button
             type="button"
-            onClick={spin}
+            onClick={() => spin()}
             disabled={spinning || skipping}
             className="mt-3 w-full rounded-full border border-white/20 px-6 py-3 text-sm font-semibold text-zinc-200 transition hover:bg-white/10 disabled:opacity-50"
           >
@@ -227,7 +243,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
       ) : (
         <button
           type="button"
-          onClick={spin}
+          onClick={() => spin()}
           disabled={spinning || skipping || (showRegion && !showFood)}
           className="dopamine-glow mt-6 w-full rounded-full bg-red-600 px-6 py-4 text-lg font-black text-white transition hover:bg-red-500 disabled:opacity-60"
         >
@@ -240,6 +256,16 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                 : t("dop.spin")}
         </button>
       )}
+
+      <button
+        type="button"
+        onClick={() => spin(true)}
+        disabled={spinning || skipping || (showRegion && !showFood)}
+        className="mt-3 w-full rounded-full border border-bulb/60 px-6 py-3 text-sm font-bold text-bulb transition hover:bg-bulb/10 disabled:opacity-50"
+      >
+        {t("daily.button")}
+      </button>
+      <p className="mt-1.5 text-xs text-zinc-500 break-keep">{t("daily.hint")}</p>
 
       {guest && revealed && (
         <>

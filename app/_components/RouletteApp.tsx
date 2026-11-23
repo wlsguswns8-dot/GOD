@@ -23,6 +23,10 @@ import {
 } from "../menus";
 import { mapSearchUrl, priceText, rangeLabel, won } from "../format";
 import { WhoPays } from "./WhoPays";
+import { FriendsPay } from "./FriendsPay";
+import { ShareButtons } from "./ShareButtons";
+import { RegionStamps } from "./RegionStamps";
+import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
 import type { Mission } from "../board";
@@ -88,9 +92,12 @@ type Props = {
   initialPending: Mission | null;
   /** 비밀번호 찾기용 이메일. 예전 회원은 없을 수 있다. */
   initialEmail: string | null;
+  /** 지역 정복 도장판. 인증샷을 올린 지역들. 인증샷을 올리면 서버에서 다시 받아 온다. */
+  stamps: string[];
 };
 
-export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail }: Props) {
+export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail, stamps }: Props) {
+  const router = useRouter();
   const { lang, t } = useLang();
   const [wallet, setWallet] = useState(initialWallet);
   const [history, setHistory] = useState(initialHistory);
@@ -348,6 +355,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
         />
       </section>
 
+      <RegionStamps stamped={stamps} />
+
       <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-8">
         <h2 className="font-display text-2xl">{t("app.subTitle")}</h2>
         <p className="mt-1 font-hand text-2xl leading-tight text-bulb break-keep">{t("app.heading")}</p>
@@ -382,9 +391,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                 <button key={s.id} type="button" onClick={() => pickSituation(s.id)} className={optionCard}>
                   <p className="text-2xl">{s.emoji}</p>
                   <p className="mt-1 font-display text-base">{s.label[lang]}</p>
-                  <p className="mt-0.5 text-xs text-chalk/55">
-                    {t("app.menuCount", { n: filterMenus("any", s.id, "전체").length })}
-                  </p>
                 </button>
               ))}
             </div>
@@ -411,7 +417,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                   >
                     <p className="font-display text-lg leading-tight">{r.label[lang]}</p>
                     <p className="mt-1 font-hand text-xl leading-none text-bulb/90">{r.hint[lang]}</p>
-                    <p className="mt-1 text-xs text-chalk/55">{t("app.menuCount", { n: count })}</p>
                   </button>
                 );
               })}
@@ -507,7 +512,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                   >
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
+                  <ShareButtons
+                    query={{ m: result.menu.name }}
+                    emoji={result.menu.emoji}
+                    label={result.menu.label[lang]}
+                    koName={result.menu.name}
+                    tone="light"
+                  />
                   {situation === "데이트" && <WhoPays key={result.missionId} />}
+                  {situation === "친구와 먹기" && <FriendsPay key={result.missionId} />}
                   {pendingInResult && (
                     <button
                       type="button"
@@ -595,7 +608,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       )}
 
       {proofMission && (
-        <ProofModal mission={proofMission} onPosted={() => setPending(null)} onClose={() => setProofMission(null)} />
+        <ProofModal
+          mission={proofMission}
+          onPosted={() => {
+            setPending(null);
+            // 도장판에 새 지역이 찍히도록 서버 값을 다시 받아 온다.
+            router.refresh();
+          }}
+          onClose={() => setProofMission(null)}
+        />
       )}
 
       {accountOpen && <AccountModal email={email} onSaved={setEmail} onClose={() => setAccountOpen(false)} />}
