@@ -277,9 +277,9 @@ const MESSAGES = {
   "foot.links": { ko: "사이트 링크", en: "Site links", ja: "サイトリンク" },
   "foot.rss": { ko: "📡 RSS 구독", en: "📡 RSS feed", ja: "📡 RSS購読" },
   "foot.note": {
-    ko: "결제는 테스트용 모의 결제라 실제로 돈이 나가지 않아요. 가격은 1인 기준 예상 금액이에요.",
-    en: "Payments are simulated for testing; you will not be charged. Prices are per-person estimates.",
-    ja: "決済はテスト用の模擬決済で、実際には請求されません。価格は1人あたりの目安です。",
+    ko: "메뉴 가격은 1인 기준 예상 금액이며, 실제 가격은 지역과 가게에 따라 달라요.",
+    en: "Menu prices are per-person estimates and vary by area and restaurant.",
+    ja: "メニューの価格は1人あたりの目安で、地域やお店によって異なります。",
   },
 
   /* 도파민 모드 */
@@ -619,6 +619,46 @@ const MESSAGES = {
     ja: "通報しました。管理者が確認します。",
   },
   "foot.board": { ko: "📸 인증 게시판", en: "📸 Photo board", ja: "📸 認証掲示板" },
+
+  /* 누구나 볼 수 있는 읽을거리 페이지 */
+  "page.guide": { ko: "📖 음식 가이드", en: "📖 Food guides", ja: "📖 フードガイド" },
+  "page.guideDesc": {
+    ko: "메뉴 고르는 요령부터 지역 음식 이야기까지, 저녁 고민에 도움이 되는 글을 모았어요.",
+    en: "Tips for choosing a meal and stories about Korean food. (Articles are in Korean.)",
+    ja: "メニュー選びのコツから地域の料理まで。（記事は韓国語です）",
+  },
+  "page.menus": { ko: "🍽️ 메뉴 도감", en: "🍽️ Menu list", ja: "🍽️ メニュー図鑑" },
+  "page.menusDesc": {
+    ko: "룰렛에 들어 있는 메뉴 {n}가지를 종류별로 모았어요. 가격은 1인 기준 예상 금액이에요.",
+    en: "All {n} menus in the roulette, by type. Prices are per-person estimates.",
+    ja: "ルーレットに入っている{n}種類のメニューをジャンル別にまとめました。価格は1人あたりの目安です。",
+  },
+  "page.regions": { ko: "🗺️ 지역 대표 음식", en: "🗺️ Regional foods", ja: "🗺️ 地域の名物料理" },
+  "page.regionsDesc": {
+    ko: "도파민 모드에 나오는 전국 {n}개 시·도의 대표 음식이에요. 이름을 누르면 지도에서 가게를 찾아요.",
+    en: "Signature foods of Korea's {n} regions used in Dopamine mode. Tap a name to search the map.",
+    ja: "ドーパミンモードに登場する全国{n}地域の名物料理です。名前を押すと地図で探せます。",
+  },
+  "page.about": { ko: "사이트 소개", en: "About", ja: "サイト紹介" },
+  "page.contact": { ko: "문의하기", en: "Contact", ja: "お問い合わせ" },
+  "page.privacy": { ko: "개인정보처리방침", en: "Privacy policy", ja: "プライバシーポリシー" },
+  "page.terms": { ko: "이용약관", en: "Terms of use", ja: "利用規約" },
+  "page.koOnly": {
+    ko: "",
+    en: "This page is available in Korean only.",
+    ja: "このページは韓国語のみです。",
+  },
+  "page.readMore": { ko: "읽어보기 →", en: "Read →", ja: "読む →" },
+  "page.allGuides": { ko: "← 가이드 목록", en: "← All guides", ja: "← ガイド一覧" },
+  "page.otherGuides": { ko: "다른 글", en: "More guides", ja: "ほかの記事" },
+  "page.tryRoulette": { ko: "🎡 룰렛 돌리러 가기", en: "🎡 Try the roulette", ja: "🎡 ルーレットを回す" },
+  "page.situations": { ko: "어울리는 상황", en: "Good for", ja: "おすすめの場面" },
+  "home.exploreTitle": { ko: "둘러보기", en: "Explore", ja: "見てみる" },
+  "home.about": {
+    ko: "'오늘 저녁 뭐 먹지'는 가격대와 상황을 고르면 메뉴 341가지 중 하나를 룰렛으로 골라 주는 저녁 메뉴 추천 사이트예요. 로그인하지 않아도 아래 글과 메뉴 도감, 인증 게시판을 볼 수 있어요.",
+    en: "Pick a budget and situation, and the roulette chooses one of 341 Korean meals for you. You can read the guides, menu list and photo board without logging in.",
+    ja: "予算と場面を選ぶと、341種類のメニューからルーレットが一つ選んでくれる夕食おすすめサイトです。ログインしなくてもガイドやメニュー図鑑、掲示板を見られます。",
+  },
 } satisfies Record<string, L10n>;
 
 export type MessageKey = keyof typeof MESSAGES;

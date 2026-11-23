@@ -8,6 +8,7 @@ import { loadPendingMission } from "./_lib/missions";
 import { AuthScreen } from "./_components/AuthScreen";
 import { RouletteApp } from "./_components/RouletteApp";
 import { ChatWidget } from "./_components/ChatWidget";
+import { HomeExplore } from "./_components/HomeExplore";
 
 const HISTORY_LIMIT = 200;
 
@@ -36,7 +37,9 @@ export default async function Home() {
   if (!viewer) {
     return (
       <>
-        <AuthScreen />
+        <AuthScreen>
+          <HomeExplore />
+        </AuthScreen>
         <ChatWidget />
       </>
     );

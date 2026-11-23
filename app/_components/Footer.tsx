@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { useLang } from "./LangProvider";
-
-const OWNER = "진현준";
-const EMAIL = "wlsguswns7@naver.com";
-const ADDRESS = "경기도 파주시 307";
+import { OWNER, OWNER_ADDRESS as ADDRESS, OWNER_EMAIL as EMAIL } from "../owner";
 
 /** 메뉴판 아래 사이트 정보. 밤하늘 위에 조용히 놓인다. */
 export function Footer() {
@@ -31,12 +28,35 @@ export function Footer() {
       </address>
 
       <nav aria-label={t("foot.links")} className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <Link href="/guide" className={link}>
+          {t("page.guide")}
+        </Link>
+        <Link href="/menus" className={link}>
+          {t("page.menus")}
+        </Link>
+        <Link href="/regions" className={link}>
+          {t("page.regions")}
+        </Link>
         <Link href="/board" className={link}>
           {t("foot.board")}
         </Link>
         <a href="/rss.xml" className={link}>
           {t("foot.rss")}
         </a>
+      </nav>
+      <nav aria-label={t("foot.links")} className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <Link href="/about" className={link}>
+          {t("page.about")}
+        </Link>
+        <Link href="/contact" className={link}>
+          {t("page.contact")}
+        </Link>
+        <Link href="/terms" className={link}>
+          {t("page.terms")}
+        </Link>
+        <Link href="/privacy" className={`font-semibold ${link}`}>
+          {t("page.privacy")}
+        </Link>
       </nav>
 
       <p className="mt-3 break-keep opacity-80">{t("foot.note")}</p>

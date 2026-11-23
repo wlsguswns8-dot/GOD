@@ -47,7 +47,8 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
   );
 }
 
-export function AuthScreen() {
+/** children 은 로그인 창 아래에 놓는 사이트 소개(서버에서 그린다) */
+export function AuthScreen({ children }: { children?: ReactNode }) {
   const { t } = useLang();
   const [mode, setMode] = useState<Mode>("home");
   const [signedUp, setSignedUp] = useState(false);
@@ -124,6 +125,8 @@ export function AuthScreen() {
           />
         )}
       </section>
+
+      {children}
 
       <Footer />
     </main>
