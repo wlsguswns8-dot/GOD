@@ -43,6 +43,8 @@ export function Tarp({ lightsOut = false, onHome }: { lightsOut?: boolean; onHom
             </Link>
           )}
         </h1>
+        {/* 어느 언어로 보든 한국 음식·한국 지역 이야기라는 걸 바로 알 수 있게 한다. */}
+        <p className="mt-2 text-xs font-semibold text-chalk/90 break-keep sm:text-sm">{t("korea.badge")}</p>
       </div>
       <div className="tarp-edge" aria-hidden="true" />
 

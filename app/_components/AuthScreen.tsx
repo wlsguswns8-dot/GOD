@@ -95,39 +95,44 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
           </div>
         </section>
       ) : (
-      <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">
+        <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">
+          {mode === "login" && (
+            <LoginForm
+              key="login"
+              id="login"
+              title={t("auth.login")}
+              action={login}
+              notice={signedUp ? t("auth.signupDone") : null}
+              initialId={loginId}
+              onForgot={() => open("forgot")}
+              onBack={() => open("home")}
+            />
+          )}
 
-        {mode === "login" && (
-          <LoginForm
-            key="login"
-            id="login"
-            title={t("auth.login")}
-            action={login}
-            notice={signedUp ? t("auth.signupDone") : null}
-            initialId={loginId}
-            onForgot={() => open("forgot")}
-            onBack={() => open("home")}
-          />
-        )}
+          {mode === "forgot" && <ForgotForm onBack={() => open("login")} />}
 
-        {mode === "forgot" && <ForgotForm onBack={() => open("login")} />}
+          {mode === "admin" && (
+            <LoginForm
+              key="admin"
+              id="admin"
+              title={t("auth.adminLogin")}
+              action={adminLogin}
+              onBack={() => open("home")}
+            />
+          )}
 
-        {mode === "admin" && (
-          <LoginForm key="admin" id="admin" title={t("auth.adminLogin")} action={adminLogin} onBack={() => open("home")} />
-        )}
-
-        {mode === "signup" && (
-          <SignupForm
-            onDone={(username) => {
-              // 가입이 끝나면 첫 화면으로 돌아가 로그인 창을 띄운다.
-              setLoginId(username);
-              setMode("login");
-              setSignedUp(true);
-            }}
-            onBack={() => open("home")}
-          />
-        )}
-      </section>
+          {mode === "signup" && (
+            <SignupForm
+              onDone={(username) => {
+                // 가입이 끝나면 첫 화면으로 돌아가 로그인 창을 띄운다.
+                setLoginId(username);
+                setMode("login");
+                setSignedUp(true);
+              }}
+              onBack={() => open("home")}
+            />
+          )}
+        </section>
       )}
 
       <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">

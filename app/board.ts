@@ -37,7 +37,7 @@ export function foodInfo(menuName: string, region: string | null): { label: L10n
   }
   const menu = findMenu(menuName);
   if (menu) return { label: menu.label, emoji: menu.emoji };
-  return { label: { ko: menuName, en: menuName, ja: menuName }, emoji: FALLBACK_EMOJI };
+  return { label: { ko: menuName, en: menuName, ja: menuName, zh: menuName }, emoji: FALLBACK_EMOJI };
 }
 
 export function regionLabel(id: string, lang: Lang) {

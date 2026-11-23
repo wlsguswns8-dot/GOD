@@ -5,10 +5,11 @@ export function won(n: number) {
   return n.toLocaleString("ko-KR");
 }
 
-/** 원화 금액을 언어에 맞게 쓴다. 9,000원 / ₩9,000 / 9,000ウォン */
+/** 원화 금액을 언어에 맞게 쓴다. 9,000원 / ₩9,000 / 9,000ウォン / 9,000韩元 */
 export function priceText(n: number, lang: Lang) {
   if (lang === "en") return `₩${won(n)}`;
   if (lang === "ja") return `${won(n)}ウォン`;
+  if (lang === "zh") return `${won(n)}韩元`;
   return `${won(n)}원`;
 }
 

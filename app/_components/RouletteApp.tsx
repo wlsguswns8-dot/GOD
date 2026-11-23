@@ -107,8 +107,9 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const [payOpen, setPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [dopamine, setDopamine] = useState(false);
   const [pending, setPending] = useState(initialPending);
+  // 도파민 카드가 결과로 보여주고 있는 인증 대기 음식. 이 음식은 위쪽 띠로 또 알리지 않는다.
+  const [dopRevealed, setDopRevealed] = useState<number | null>(null);
   // 인증샷 창이 다루는 음식. 글이 올라가면 인증 대기는 바로 풀리지만 완료 화면은 남아 있어야 해서 따로 둔다.
   const [proofMission, setProofMission] = useState<Mission | null>(null);
   const [skipping, setSkipping] = useState(false);
@@ -143,11 +144,17 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const needsPayment = freeLeft === 0 && paidLeft > 0 && wallet.credits < PAID_ROLL_COST;
   const empty = pool.length === 0;
 
-  function goToWheel(nextSituation: Situation) {
-    setSituation(nextSituation);
+  // 고르는 순서: 상황(언제·누구와) → 가격대 → 룰렛
+  function pickSituation(next: Situation) {
+    setSituation(next);
+    setStep(2);
+  }
+
+  function goToWheel(nextRange: PriceRange) {
+    setRange(nextRange);
     setCategory("전체");
     setResult(null);
-    setWheel(buildWheel(filterMenus(range, nextSituation, "전체"), null, false).items);
+    setWheel(buildWheel(filterMenus(nextRange, situation, "전체"), null, false).items);
     setStep(3);
   }
 
@@ -166,7 +173,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   function goHome() {
     if (spinning) return;
     restart();
-    setDopamine(false);
     setCategory("전체");
     setError(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -264,12 +270,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     }
   }
 
-  // 굶는다가 나오거나 도파민 모드에 들어가면 천막 알전구가 꺼진다.
-  const lightsOut = dopamine || result?.kind === "starve";
+  // 굶는다가 나오면 천막 알전구가 꺼진다.
+  const lightsOut = result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
   // 방금 나온 결과가 인증 대기 음식이면 결과 쪽지 안에서 인증하게 하고, 아니면 위에 띠로 알린다.
   const pendingInResult = result?.kind === "menu" && result.missionId === pending?.id;
-  const showBanner = !!pending && !spinning && !pendingInResult;
+  const showBanner = !!pending && !spinning && !pendingInResult && pending.id !== dopRevealed;
 
   let spinLabel = t("spin.go");
   if (spinning) spinLabel = t("spin.spinning");
@@ -289,21 +295,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const quietLink = "text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk disabled:opacity-50";
 
   return (
-    <main
-      className={`relative isolate flex min-h-screen flex-col items-center pb-10 transition-colors duration-500 ${
-        dopamine ? "bg-black" : ""
-      }`}
-    >
+    <main className="relative isolate flex min-h-screen flex-col items-center pb-10">
       <Tarp lightsOut={lightsOut} onHome={goHome} />
       <LanguageSwitcher dark />
 
-      <section
-        className={`relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-xl rounded-[28px] p-5 text-center transition-colors duration-500 sm:p-9 ${
-          dopamine
-            ? "border border-red-600/50 bg-zinc-950 text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)]"
-            : "border-[6px] border-[#0f2a20] bg-board text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)]"
-        }`}
-      >
+      {/* 내 정보는 한 줄로 작게. 화면의 주인공은 아래 도파민 룰렛이다. */}
+      <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-xl rounded-2xl border-4 border-[#0f2a20] bg-board px-4 py-3 text-chalk shadow-[0_16px_30px_rgba(0,0,0,0.35)]">
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="truncate font-semibold">{t("app.hello", { name: nickname })}</span>
           <div className="flex shrink-0 items-center gap-3">
@@ -329,107 +326,103 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
             </button>
           </p>
         )}
-        <p className="mt-3 font-hand text-[1.7rem] leading-tight text-bulb break-keep">{t("app.heading")}</p>
-
-        {dopamine && (
-          <DopamineFlow
-            pending={pending}
-            onPending={setPending}
+        {showBanner && pending && (
+          <PendingBanner
+            mission={pending}
+            busy={skipping}
             onProof={() => setProofMission(pending)}
             onSkip={skipPending}
-            skipping={skipping}
-            onExit={() => setDopamine(false)}
           />
         )}
+      </section>
 
-        {!dopamine && showBanner && pending && (
-          <PendingBanner mission={pending} busy={skipping} onProof={() => setProofMission(pending)} onSkip={skipPending} />
-        )}
+      <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
+        <DopamineFlow
+          pending={pending}
+          onPending={setPending}
+          onProof={() => setProofMission(pending)}
+          onSkip={skipPending}
+          skipping={skipping}
+          hideBanner
+          onReveal={setDopRevealed}
+        />
+      </section>
 
-        {!dopamine && (
-          <ol className="mt-5 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
-            {(["step.price", "step.situation", "step.roulette"] as const).map((key, i) => {
-              const n = (i + 1) as Step;
-              const active = step === n;
-              const done = step > n;
-              return (
-                <li key={key} className="flex items-center gap-2">
-                  {i > 0 && <span className="h-px w-4 bg-chalk/25 sm:w-5" aria-hidden="true" />}
-                  <span
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
-                      active ? chip(true) : done ? "text-chalk/70" : "text-chalk/40"
-                    }`}
-                    aria-current={active ? "step" : undefined}
-                  >
-                    <span>{done ? "✓" : n}</span>
-                    {t(key)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+      <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-8">
+        <h2 className="font-display text-2xl">{t("app.subTitle")}</h2>
+        <p className="mt-1 font-hand text-2xl leading-tight text-bulb break-keep">{t("app.heading")}</p>
 
-        {!dopamine && step === 1 && (
-          <div className="menu-pop mt-6">
-            <h2 className="font-display text-2xl">{t("app.pickPrice")}</h2>
-            <p className="mt-1 text-sm text-chalk/60">{t("app.perPerson")}</p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {PRICE_RANGES.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => {
-                    setRange(r.id);
-                    setStep(2);
-                  }}
-                  className={optionCard}
+        <ol className="mt-5 flex items-center justify-center gap-2 text-xs font-medium" aria-label={t("app.steps")}>
+          {(["step.situation", "step.price", "step.roulette"] as const).map((key, i) => {
+            const n = (i + 1) as Step;
+            const active = step === n;
+            const done = step > n;
+            return (
+              <li key={key} className="flex items-center gap-2">
+                {i > 0 && <span className="h-px w-4 bg-chalk/25 sm:w-5" aria-hidden="true" />}
+                <span
+                  className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                    active ? chip(true) : done ? "text-chalk/70" : "text-chalk/40"
+                  }`}
+                  aria-current={active ? "step" : undefined}
                 >
-                  <p className="font-display text-lg leading-tight">{r.label[lang]}</p>
-                  <p className="mt-1 font-hand text-xl leading-none text-bulb/90">{r.hint[lang]}</p>
+                  <span>{done ? "✓" : n}</span>
+                  {t(key)}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {step === 1 && (
+          <div className="menu-pop mt-6">
+            <h3 className="font-display text-xl">{t("app.pickSituation")}</h3>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {SITUATIONS.map((s) => (
+                <button key={s.id} type="button" onClick={() => pickSituation(s.id)} className={optionCard}>
+                  <p className="text-2xl">{s.emoji}</p>
+                  <p className="mt-1 font-display text-base">{s.label[lang]}</p>
+                  <p className="mt-0.5 text-xs text-chalk/55">
+                    {t("app.menuCount", { n: filterMenus("any", s.id, "전체").length })}
+                  </p>
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => setDopamine(true)}
-                className="dopamine-glow col-span-2 rounded-2xl border border-red-700 bg-red-600 px-4 py-4 text-center text-white transition hover:bg-red-500"
-              >
-                <p className="text-lg font-black">{t("app.dopamine")}</p>
-                <p className="mt-1 text-xs text-red-100">{t("app.dopamineHint")}</p>
-              </button>
             </div>
           </div>
         )}
 
-        {!dopamine && step === 2 && (
+        {step === 2 && (
           <div className="menu-pop mt-6">
-            <h2 className="font-display text-2xl">{t("app.pickSituation")}</h2>
-            <p className="mt-1 text-sm text-chalk/60">{t("app.budget", { range: rangeLabel(range, lang) })}</p>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {SITUATIONS.map((s) => {
-                const count = filterMenus(range, s.id, "전체").length;
+            <h3 className="font-display text-xl">{t("app.pickPrice")}</h3>
+            <p className="mt-1 text-sm text-chalk/60">
+              {t("app.situationIs", { emoji: situationLabel?.emoji ?? "", label: situationLabel?.label[lang] ?? "" })} ·{" "}
+              {t("app.perPerson")}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {PRICE_RANGES.map((r) => {
+                const count = filterMenus(r.id, situation, "전체").length;
                 return (
                   <button
-                    key={s.id}
+                    key={r.id}
                     type="button"
-                    onClick={() => goToWheel(s.id)}
+                    onClick={() => goToWheel(r.id)}
                     disabled={count === 0}
                     className={`${optionCard} disabled:pointer-events-none disabled:opacity-35`}
                   >
-                    <p className="text-2xl">{s.emoji}</p>
-                    <p className="mt-1 font-display text-base">{s.label[lang]}</p>
-                    <p className="mt-0.5 text-xs text-chalk/55">{t("app.menuCount", { n: count })}</p>
+                    <p className="font-display text-lg leading-tight">{r.label[lang]}</p>
+                    <p className="mt-1 font-hand text-xl leading-none text-bulb/90">{r.hint[lang]}</p>
+                    <p className="mt-1 text-xs text-chalk/55">{t("app.menuCount", { n: count })}</p>
                   </button>
                 );
               })}
             </div>
             <button type="button" onClick={() => setStep(1)} className={`mt-5 ${quietLink}`}>
-              {t("app.rePrice")}
+              {t("app.reSituation")}
             </button>
           </div>
         )}
 
-        {!dopamine && step === 3 && (
+        {step === 3 && (
           <div className="menu-pop mt-6">
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
               <span className={`rounded-full px-3 py-1 ${chip(false)}`}>💰 {rangeLabel(range, lang)}</span>
@@ -570,25 +563,23 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
           </div>
         )}
 
-        {!dopamine && (
-          <div className="mt-8 grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              disabled={spinning}
-              className="w-full rounded-2xl border-2 border-chalk/25 px-4 py-3 text-sm font-semibold transition hover:border-chalk/60 hover:bg-white/5 disabled:opacity-50"
-            >
-              {t("app.history")}
-              {history.length > 0 ? ` (${history.length})` : ""}
-            </button>
-            <Link
-              href="/board"
-              className="w-full rounded-2xl border-2 border-bulb/60 px-4 py-3 text-sm font-semibold text-bulb transition hover:border-bulb hover:bg-white/5"
-            >
-              {t("board.open")}
-            </Link>
-          </div>
-        )}
+        <div className="mt-8 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            disabled={spinning}
+            className="w-full rounded-2xl border-2 border-chalk/25 px-4 py-3 text-sm font-semibold transition hover:border-chalk/60 hover:bg-white/5 disabled:opacity-50"
+          >
+            {t("app.history")}
+            {history.length > 0 ? ` (${history.length})` : ""}
+          </button>
+          <Link
+            href="/board"
+            className="w-full rounded-2xl border-2 border-bulb/60 px-4 py-3 text-sm font-semibold text-bulb transition hover:border-bulb hover:bg-white/5"
+          >
+            {t("board.open")}
+          </Link>
+        </div>
       </section>
 
       <Footer />

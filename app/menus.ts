@@ -1,4 +1,5 @@
 import type { L10n, Lang } from "./i18n";
+import { MENU_ZH } from "./menus-zh";
 
 export type Category = "한식" | "중식" | "양식" | "일식" | "패스트푸드" | "분식" | "아시안" | "디저트";
 
@@ -32,56 +33,56 @@ export const CATEGORY_EMOJI: Record<Category, string> = {
 };
 
 export const CATEGORY_LABEL: Record<Category | "전체", L10n> = {
-  전체: { ko: "전체", en: "All", ja: "すべて" },
-  한식: { ko: "한식", en: "Korean", ja: "韓国料理" },
-  중식: { ko: "중식", en: "Chinese", ja: "中華" },
-  양식: { ko: "양식", en: "Western", ja: "洋食" },
-  일식: { ko: "일식", en: "Japanese", ja: "和食" },
-  패스트푸드: { ko: "패스트푸드", en: "Fast food", ja: "ファストフード" },
-  분식: { ko: "분식", en: "Street snacks", ja: "粉食・軽食" },
-  아시안: { ko: "아시안", en: "Asian", ja: "アジア料理" },
-  디저트: { ko: "디저트", en: "Dessert", ja: "デザート" },
+  전체: { ko: "전체", en: "All", ja: "すべて", zh: "全部" },
+  한식: { ko: "한식", en: "Korean", ja: "韓国料理", zh: "韩餐" },
+  중식: { ko: "중식", en: "Chinese", ja: "中華", zh: "韩式中餐" },
+  양식: { ko: "양식", en: "Western", ja: "洋食", zh: "西餐" },
+  일식: { ko: "일식", en: "Japanese", ja: "和食", zh: "日料" },
+  패스트푸드: { ko: "패스트푸드", en: "Fast food", ja: "ファストフード", zh: "快餐" },
+  분식: { ko: "분식", en: "Street snacks", ja: "粉食・軽食", zh: "韩式小吃" },
+  아시안: { ko: "아시안", en: "Asian", ja: "アジア料理", zh: "亚洲菜" },
+  디저트: { ko: "디저트", en: "Dessert", ja: "デザート", zh: "甜点" },
 };
 
 export const PRICE_RANGES: { id: PriceRange; label: L10n; hint: L10n; min: number; max: number }[] = [
   {
     id: "under10k",
-    label: { ko: "1만원 이하", en: "Under ₩10,000", ja: "1万ウォン以下" },
-    hint: { ko: "가볍고 알뜰하게", en: "Light and cheap", ja: "軽くお手頃に" },
+    label: { ko: "1만원 이하", en: "Under ₩10,000", ja: "1万ウォン以下", zh: "1万韩元以下" },
+    hint: { ko: "가볍고 알뜰하게", en: "Light and cheap", ja: "軽くお手頃に", zh: "轻松又实惠" },
     min: 0,
     max: 10000,
   },
   {
     id: "10to20k",
-    label: { ko: "1~2만원", en: "₩10,000–20,000", ja: "1〜2万ウォン" },
-    hint: { ko: "적당히 든든하게", en: "A filling meal", ja: "ほどよくしっかり" },
+    label: { ko: "1~2만원", en: "₩10,000–20,000", ja: "1〜2万ウォン", zh: "1〜2万韩元" },
+    hint: { ko: "적당히 든든하게", en: "A filling meal", ja: "ほどよくしっかり", zh: "适量又管饱" },
     min: 10001,
     max: 20000,
   },
   {
     id: "20to30k",
-    label: { ko: "2~3만원", en: "₩20,000–30,000", ja: "2〜3万ウォン" },
-    hint: { ko: "오늘은 좀 쓴다", en: "Treat yourself", ja: "今日はちょっと贅沢" },
+    label: { ko: "2~3만원", en: "₩20,000–30,000", ja: "2〜3万ウォン", zh: "2〜3万韩元" },
+    hint: { ko: "오늘은 좀 쓴다", en: "Treat yourself", ja: "今日はちょっと贅沢", zh: "今天奢侈一下" },
     min: 20001,
     max: 30000,
   },
   {
     id: "any",
-    label: { ko: "상관없음", en: "Any price", ja: "気にしない" },
-    hint: { ko: "가격은 신경 끄기", en: "Price doesn't matter", ja: "価格は気にしない" },
+    label: { ko: "상관없음", en: "Any price", ja: "気にしない", zh: "不限" },
+    hint: { ko: "가격은 신경 끄기", en: "Price doesn't matter", ja: "価格は気にしない", zh: "价格无所谓" },
     min: 0,
     max: Infinity,
   },
 ];
 
 export const SITUATIONS: { id: Situation; emoji: string; label: L10n }[] = [
-  { id: "아침", emoji: "🌅", label: { ko: "아침", en: "Breakfast", ja: "朝ごはん" } },
-  { id: "점심", emoji: "☀️", label: { ko: "점심", en: "Lunch", ja: "ランチ" } },
-  { id: "저녁", emoji: "🌆", label: { ko: "저녁", en: "Dinner", ja: "夕食" } },
-  { id: "야식", emoji: "🌙", label: { ko: "야식", en: "Late-night snack", ja: "夜食" } },
-  { id: "혼밥", emoji: "🙋", label: { ko: "혼밥", en: "Eating alone", ja: "ひとりご飯" } },
-  { id: "친구와 먹기", emoji: "👯", label: { ko: "친구와 먹기", en: "With friends", ja: "友達と" } },
-  { id: "데이트", emoji: "💕", label: { ko: "데이트", en: "Date", ja: "デート" } },
+  { id: "아침", emoji: "🌅", label: { ko: "아침", en: "Breakfast", ja: "朝ごはん", zh: "早餐" } },
+  { id: "점심", emoji: "☀️", label: { ko: "점심", en: "Lunch", ja: "ランチ", zh: "午餐" } },
+  { id: "저녁", emoji: "🌆", label: { ko: "저녁", en: "Dinner", ja: "夕食", zh: "晚餐" } },
+  { id: "야식", emoji: "🌙", label: { ko: "야식", en: "Late-night snack", ja: "夜食", zh: "夜宵" } },
+  { id: "혼밥", emoji: "🙋", label: { ko: "혼밥", en: "Eating alone", ja: "ひとりご飯", zh: "一人食" } },
+  { id: "친구와 먹기", emoji: "👯", label: { ko: "친구와 먹기", en: "With friends", ja: "友達と", zh: "和朋友一起" } },
+  { id: "데이트", emoji: "💕", label: { ko: "데이트", en: "Date", ja: "デート", zh: "约会" } },
 ];
 
 // 상황 코드: A 아침, L 점심, D 저녁, N 야식, S 혼밥, F 친구와 먹기, C 데이트
@@ -189,6 +190,34 @@ const RAW: Record<Category, Row[]> = {
     ["소고기 미역국 정식", "Beef Seaweed Soup Set Meal", "牛肉ワカメスープ定食", 11000, "AS"],
     ["한우 구이", "Grilled Hanwoo Beef", "韓牛焼肉", 55000, "DC"],
     ["한정식 코스", "Korean Table d'hôte (Hanjeongsik)", "韓定食コース", 45000, "DC"],
+    ["김치찜", "Braised Kimchi with Pork (Kimchi-jjim)", "キムチチム", 12000, "LDF"],
+    ["등갈비찜", "Braised Pork Back Ribs (Deunggalbi-jjim)", "トゥンガルビチム（豚スペアリブの蒸し煮）", 16000, "DF"],
+    ["곱창전골", "Beef Tripe Hot Pot (Gopchang-jeongol)", "コプチャンチョンゴル", 16000, "DNF"],
+    ["낙곱새", "Octopus, Tripe & Shrimp Hot Pot (Nakgopsae)", "ナッコプセ", 14000, "LDF"],
+    ["소불고기 전골", "Bulgogi Hot Pot", "プルコギチョンゴル", 15000, "LDF"],
+    ["차돌된장찌개", "Soybean Paste Stew with Beef Brisket", "チャドルテンジャンチゲ", 11000, "LDS"],
+    ["오리주물럭", "Spicy Stir-fried Duck (Ori-jumulleok)", "オリジュムルロク（鴨肉の甘辛炒め）", 18000, "DF"],
+    ["닭백숙", "Whole Chicken Soup (Dak-baeksuk)", "タッペクスク（鶏の水炊き）", 18000, "DF"],
+    ["차돌박이", "Grilled Beef Brisket (Chadolbaegi)", "チャドルバギ（牛バラ薄切り焼き）", 22000, "DFC"],
+    ["갈비살구이", "Grilled Beef Rib Fingers (Galbisal)", "カルビサル焼き", 25000, "DFC"],
+    ["우삼겹", "Grilled Thin Beef Belly (Usamgyeop)", "ウサムギョプ（牛バラ焼き）", 17000, "DNF"],
+    ["돼지불백", "Grilled Pork Bulgogi Set (Dwaeji-bulbaek)", "テジプルベク定食", 10000, "LDS"],
+    ["쭈삼", "Spicy Webfoot Octopus & Pork Belly (Jjusam)", "チュサム（イイダコとサムギョプサル炒め）", 15000, "DNF"],
+    ["민물장어구이", "Grilled Freshwater Eel", "うなぎの塩焼き（ミンムルチャンオ）", 35000, "DC"],
+    ["모둠회", "Assorted Raw Fish Platter (Modum-hoe)", "刺身盛り合わせ（モドゥムフェ）", 30000, "DNFC"],
+    ["물회", "Spicy Cold Raw Fish Soup (Mulhoe)", "ムルフェ（冷たい刺身スープ）", 16000, "LDF"],
+    ["조개구이", "Grilled Clams (Jogae-gui)", "焼き貝（チョゲグイ）", 25000, "DNF"],
+    ["꼼장어구이", "Grilled Hagfish (Kkomjangeo)", "コムジャンオ焼き（ヌタウナギ）", 18000, "NF"],
+    ["닭발", "Spicy Chicken Feet (Dakbal)", "タッパル（鶏足の辛炒め）", 15000, "NF"],
+    ["오돌뼈", "Spicy Pork Cartilage (Odolppyeo)", "オドルピョ（豚軟骨の辛炒め）", 14000, "NF"],
+    ["육전", "Pan-fried Beef Slices (Yukjeon)", "ユッチョン（牛肉のチヂミ）", 18000, "DFC"],
+    ["녹두전", "Mung Bean Pancake (Nokdu-jeon)", "ノクトゥジョン（緑豆チヂミ）", 12000, "NF"],
+    ["떡국", "Rice Cake Soup (Tteokguk)", "トックッ（お餅のスープ）", 9000, "ALS"],
+    ["만둣국", "Dumpling Soup (Mandu-guk)", "マンドゥクッ（餃子スープ）", 9000, "ALS"],
+    ["북엇국", "Dried Pollock Soup (Bugeo-guk)", "プゴクッ（干しスケトウダラのスープ）", 9000, "ALS"],
+    ["장칼국수", "Spicy Soybean Paste Knife-cut Noodles (Jang-kalguksu)", "チャンカルグクス", 9000, "LS"],
+    ["김치말이국수", "Cold Kimchi Noodle Soup (Kimchi-mari-guksu)", "キムチマリグクス", 8000, "LNS"],
+    ["비빔면", "Spicy Cold Mixed Noodles (Bibim-myeon)", "ビビン麺", 7000, "LNS"],
   ],
   중식: [
     ["짜장면", "Black Bean Noodles (Jajangmyeon)", "ジャージャー麺", 8000, "LNS"],
@@ -390,6 +419,10 @@ const RAW: Record<Category, Row[]> = {
     ["핫바", "Fish Cake Bar", "ホットバー（練り物スティック）", 3000, "NS"],
     ["만두 모둠", "Assorted Dumplings", "餃子盛り合わせ", 7000, "NS"],
     ["떡튀순 세트", "Tteokbokki, Fritters & Sundae Combo", "トッポッキ・天ぷら・スンデのセット", 12000, "NF"],
+    ["순대볶음", "Stir-fried Sundae (Sundae-bokkeum)", "スンデポックム（スンデ炒め）", 12000, "NF"],
+    ["김말이", "Fried Seaweed Noodle Rolls (Gimmari)", "キムマリ（春雨の海苔巻き揚げ）", 4000, "LNS"],
+    ["닭강정", "Sweet Crispy Chicken Bites (Dakgangjeong)", "タッカンジョン", 12000, "NFS"],
+    ["계란빵", "Egg Bread (Gyeran-ppang)", "ケランパン（卵パン）", 2500, "AS"],
   ],
   아시안: [
     ["쌀국수", "Pho", "フォー", 11000, "ALS"],
@@ -460,7 +493,8 @@ const RAW: Record<Category, Row[]> = {
 export const MENUS: Menu[] = CATEGORIES.flatMap((category) =>
   RAW[category].map(([ko, en, ja, price, codes]) => ({
     name: ko,
-    label: { ko, en, ja },
+    // 중국어 이름은 메뉴가 많아 menus-zh.ts 에 따로 둔다. 빠진 메뉴는 영어 이름을 쓴다.
+    label: { ko, en, ja, zh: MENU_ZH[ko] ?? en },
     category,
     price,
     emoji: CATEGORY_EMOJI[category],
@@ -499,10 +533,30 @@ export const STARVE_BONUS = 1000;
 export const CHARGE_AMOUNT = 10000;
 
 export const COMMENTS: L10n[] = [
-  { ko: "오늘 하루 버틴 보상이에요.", en: "Your reward for getting through the day.", ja: "今日一日がんばったごほうびです。" },
-  { ko: "이건 운명입니다. 거부하지 마세요.", en: "This is fate. Don't fight it.", ja: "これは運命です。逆らわないで。" },
-  { ko: "고민은 끝, 이제 먹기만 하면 돼요.", en: "No more deciding — just go eat.", ja: "悩みは終わり、あとは食べるだけ。" },
-  { ko: "배고픈 당신에게 딱이에요.", en: "Perfect for a hungry you.", ja: "お腹がすいたあなたにぴったり。" },
-  { ko: "내일의 나도 고마워할 선택.", en: "Tomorrow-you will thank you for this.", ja: "明日の自分も感謝する選択。" },
-  { ko: "룰렛이 정했으니 이걸로 확정!", en: "The roulette has spoken. It's decided!", ja: "ルーレットが決めたので、これで決定！" },
+  {
+    ko: "오늘 하루 버틴 보상이에요.",
+    en: "Your reward for getting through the day.",
+    ja: "今日一日がんばったごほうびです。",
+    zh: "这是你熬过今天的奖励。",
+  },
+  { ko: "이건 운명입니다. 거부하지 마세요.", en: "This is fate. Don't fight it.", ja: "これは運命です。逆らわないで。", zh: "这是命运，别抗拒。" },
+  {
+    ko: "고민은 끝, 이제 먹기만 하면 돼요.",
+    en: "No more deciding — just go eat.",
+    ja: "悩みは終わり、あとは食べるだけ。",
+    zh: "不用再纠结了，去吃就对了。",
+  },
+  { ko: "배고픈 당신에게 딱이에요.", en: "Perfect for a hungry you.", ja: "お腹がすいたあなたにぴったり。", zh: "最适合饿肚子的你。" },
+  {
+    ko: "내일의 나도 고마워할 선택.",
+    en: "Tomorrow-you will thank you for this.",
+    ja: "明日の自分も感謝する選択。",
+    zh: "明天的你也会感谢这个选择。",
+  },
+  {
+    ko: "룰렛이 정했으니 이걸로 확정!",
+    en: "The roulette has spoken. It's decided!",
+    ja: "ルーレットが決めたので、これで決定！",
+    zh: "轮盘已经决定了，就它了！",
+  },
 ];

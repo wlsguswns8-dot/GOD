@@ -23,7 +23,12 @@ type MemberProps = {
   onProof: () => void;
   onSkip: () => void;
   skipping: boolean;
-  onExit: () => void;
+  /** 있으면 "돌아가기" 버튼을 보여준다. 화면에 늘 붙어 있는 도파민 카드에는 없다. */
+  onExit?: () => void;
+  /** 부모가 인증 대기 띠를 따로 보여줄 때 켠다. */
+  hideBanner?: boolean;
+  /** 방금 뽑은 음식이 결과로 보이기 시작할 때 부른다. 부모가 같은 음식의 띠를 숨기는 데 쓴다. */
+  onReveal?: (missionId: number) => void;
   guest?: undefined;
 };
 
@@ -40,7 +45,9 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
   const onProof = member?.onProof ?? noop;
   const onSkip = member?.onSkip ?? noop;
   const skipping = member?.skipping ?? false;
-  const onExit = member?.onExit ?? noop;
+  const onExit = member?.onExit ?? null;
+  const onReveal = member?.onReveal ?? noop;
+  const hideBanner = member?.hideBanner ?? false;
   const { lang, t } = useLang();
   const [stage, setStage] = useState<Stage>("ready");
   const [rotation, setRotation] = useState(0);
@@ -95,7 +102,10 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
       return;
     }
 
-    const index = Math.max(0, REGIONS.findIndex((r) => r.id === res.region));
+    const index = Math.max(
+      0,
+      REGIONS.findIndex((r) => r.id === res.region),
+    );
     const region = REGIONS[index];
     const food = region.foods.find((f) => f.name.ko === res.food) ?? region.foods[0];
     const mission = res.mission;
@@ -106,6 +116,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         setSpinning(false);
         setShowRegion(true);
         onPending(mission);
+        onReveal(mission.id);
       }, SPIN_MS + 150),
       setTimeout(() => setShowFood(true), SPIN_MS + 150 + FOOD_DELAY_MS),
     );
@@ -127,7 +138,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         >
           {t("dop.go")}
         </button>
-        {!guest && (
+        {onExit && (
           <button
             type="button"
             onClick={onExit}
@@ -143,16 +154,14 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
   const revealed = showFood && pick;
   // 방금 뽑은 음식이 아직 인증 대기면 결과 아래에서 인증하게 하고, 다른 음식이 대기 중이면 띠로 알린다.
   const pickPending = !!pick && pending?.id === pick.missionId;
-  const showBanner = !!pending && !spinning && !(pickPending && showRegion);
+  const showBanner = !hideBanner && !!pending && !spinning && !(pickPending && showRegion);
 
   return (
     <div className="menu-pop mt-6">
       <h2 className="text-2xl font-black text-red-500">{t("dop.wheelTitle")}</h2>
       <p className="mt-1 text-sm text-zinc-400">{t("dop.wheelSub")}</p>
 
-      {showBanner && pending && (
-        <PendingBanner mission={pending} busy={skipping} onProof={onProof} onSkip={onSkip} />
-      )}
+      {showBanner && pending && <PendingBanner mission={pending} busy={skipping} onProof={onProof} onSkip={onSkip} />}
 
       <div className="mt-6 rounded-full bg-red-600/10 p-2">
         <Wheel slices={slices} rotation={rotation} pointerClassName="border-t-red-500" />
@@ -162,7 +171,9 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         {showRegion && pick && (
           <div className="menu-pop mt-6 rounded-3xl border border-red-600/40 bg-red-950/60 px-4 py-6">
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-red-400">{t("dop.region")}</p>
-            <p className="dopamine-shout mt-2 text-4xl font-black text-red-500 break-keep">📍 {pick.region.name[lang]}</p>
+            <p className="dopamine-shout mt-2 text-4xl font-black text-red-500 break-keep">
+              📍 {pick.region.name[lang]}
+            </p>
             {showFood ? (
               <div className="menu-pop mt-5 rounded-2xl bg-white/5 px-4 py-5">
                 <p className="text-5xl">{pick.food.emoji}</p>
@@ -247,7 +258,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         <Link href="/board" className="font-semibold text-red-300 underline underline-offset-4 hover:text-white">
           {t("dop.board")}
         </Link>
-        {!guest && (
+        {onExit && (
           <button
             type="button"
             onClick={onExit}
