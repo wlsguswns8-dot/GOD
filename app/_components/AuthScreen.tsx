@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
 import {
   emailError,
   nicknameError,
@@ -13,6 +12,7 @@ import {
   type ActionResult,
 } from "../account";
 import { adminLogin, checkNickname, checkUsername, login, requestPasswordReset, signup } from "../_actions/auth";
+import { DopamineFlow } from "./DopamineFlow";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Tarp } from "./Tarp";
@@ -64,35 +64,38 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
       <Tarp onHome={() => open("home")} />
       <LanguageSwitcher dark />
 
-      <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">
-        {mode === "home" && (
-          <div className="menu-pop grid gap-3">
-            <p className="mb-2 font-hand text-2xl leading-tight text-bulb break-keep">{t("auth.intro")}</p>
-            <button type="button" onClick={() => open("login")} className={primary}>
+      {mode === "home" ? (
+        // 로그인은 한 줄로 작게. 첫 화면의 주인공은 아래 도파민 룰렛이다.
+        <section className="relative z-10 mx-4 mt-6 flex w-[calc(100%-2rem)] max-w-xl flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border-4 border-[#0f2a20] bg-board px-4 py-3 text-chalk shadow-[0_16px_30px_rgba(0,0,0,0.35)]">
+          <p className="text-sm text-chalk/80 break-keep">{t("auth.intro")}</p>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => open("login")}
+              className="stool-button rounded-xl bg-stool px-4 pt-1 pb-1.5 font-display text-base text-white hover:brightness-110"
+            >
               {t("auth.login")}
             </button>
             <button
               type="button"
               onClick={() => open("signup")}
-              className="w-full rounded-2xl border-2 border-chalk/35 px-6 py-3.5 font-display text-xl transition hover:border-chalk hover:bg-white/5"
+              className="rounded-xl border-2 border-chalk/35 px-3 py-1 font-display text-base transition hover:border-chalk hover:bg-white/5"
             >
               {t("auth.signup")}
             </button>
             <button
               type="button"
               onClick={() => open("admin")}
-              className="mt-2 text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
+              title={t("auth.adminLogin")}
+              aria-label={t("auth.adminLogin")}
+              className="px-1 text-sm opacity-50 hover:opacity-100"
             >
-              {t("auth.admin")}
+              🔐
             </button>
-            <Link
-              href="/board"
-              className="mt-1 rounded-2xl border-2 border-dashed border-bulb/60 px-4 py-3 text-sm font-semibold text-bulb transition hover:border-bulb"
-            >
-              {t("auth.board")}
-            </Link>
           </div>
-        )}
+        </section>
+      ) : (
+      <section className="relative z-10 mx-4 mt-6 w-[calc(100%-2rem)] max-w-md rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-9">
 
         {mode === "login" && (
           <LoginForm
@@ -124,6 +127,19 @@ export function AuthScreen({ children }: { children?: ReactNode }) {
             onBack={() => open("home")}
           />
         )}
+      </section>
+      )}
+
+      <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
+        <p className="text-sm font-bold text-red-300">{t("home.dopTitle")}</p>
+        <DopamineFlow
+          guest={{
+            onLogin: () => {
+              open("login");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          }}
+        />
       </section>
 
       {children}

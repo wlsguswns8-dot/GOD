@@ -386,7 +386,6 @@ const MESSAGES = {
   "auth.identifier": { ko: "아이디 또는 이메일", en: "Username or email", ja: "IDまたはメールアドレス" },
   "auth.sendLink": { ko: "재설정 메일 보내기", en: "Send reset link", ja: "再設定メールを送る" },
   "auth.sending": { ko: "보내는 중...", en: "Sending...", ja: "送信中..." },
-  "auth.board": { ko: "📸 인증 게시판 구경하기", en: "📸 Browse the food photo board", ja: "📸 認証掲示板を見る" },
   "err.email": {
     ko: "이메일 주소를 확인해 주세요.",
     en: "Please check your email address.",
@@ -667,9 +666,27 @@ const MESSAGES = {
   "page.situations": { ko: "어울리는 상황", en: "Good for", ja: "おすすめの場面" },
   "home.exploreTitle": { ko: "둘러보기", en: "Explore", ja: "見てみる" },
   "home.about": {
-    ko: "'오늘 저녁 뭐 먹지'는 가격대와 상황을 고르면 메뉴 341가지 중 하나를 룰렛으로 골라 주는 저녁 메뉴 추천 사이트예요. 로그인하지 않아도 아래 글과 메뉴 도감, 인증 게시판을 볼 수 있어요.",
-    en: "Pick a budget and situation, and the roulette chooses one of 341 Korean meals for you. You can read the guides, menu list and photo board without logging in.",
-    ja: "予算と場面を選ぶと、341種類のメニューからルーレットが一つ選んでくれる夕食おすすめサイトです。ログインしなくてもガイドやメニュー図鑑、掲示板を見られます。",
+    ko: "'오늘 저녁 뭐 먹지'는 가격대와 상황을 고르면 오늘 저녁 메뉴를 룰렛이 대신 골라 주는 사이트예요. 로그인하지 않아도 도파민 룰렛을 돌려 보고, 음식 가이드와 인증 게시판을 구경할 수 있어요.",
+    en: "Pick a budget and situation, and the roulette chooses tonight's meal for you. Without logging in you can spin the Dopamine roulette and browse the guides and photo board.",
+    ja: "予算と場面を選ぶと、今日の夕食をルーレットが代わりに選んでくれるサイトです。ログインしなくてもドーパミンルーレットを回したり、ガイドや掲示板を見たりできます。",
+  },
+  "home.guidesOpen": { ko: "음식 가이드 펼치기 ▾", en: "Show food guides ▾", ja: "フードガイドを開く ▾" },
+  "home.guidesClose": { ko: "숨기기 ▴", en: "Hide ▴", ja: "閉じる ▴" },
+  "home.recentMore": { ko: "전체 보기 →", en: "See all →", ja: "すべて見る →" },
+  "home.dopTitle": {
+    ko: "🔥 로그인 없이 바로! 도파민 룰렛",
+    en: "🔥 No login needed! Dopamine roulette",
+    ja: "🔥 ログイン不要！ドーパミンルーレット",
+  },
+  "dop.guestProof": {
+    ko: "📸 로그인하고 인증샷 올리기",
+    en: "📸 Log in to post a proof photo",
+    ja: "📸 ログインして証拠写真を投稿",
+  },
+  "dop.guestNote": {
+    ko: "손님으로 돌린 결과는 저장되지 않아요.",
+    en: "Results aren't saved when you're not logged in.",
+    ja: "ログインしていない結果は保存されません。",
   },
 } satisfies Record<string, L10n>;
 

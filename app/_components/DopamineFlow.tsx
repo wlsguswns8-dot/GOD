@@ -15,7 +15,7 @@ type Pick = { region: Region; food: RegionFood; missionId: number };
 
 const FOOD_DELAY_MS = 900;
 
-type Props = {
+type MemberProps = {
   /** 인증 대기 중인 음식 (일반 룰렛에서 나온 것일 수도 있다) */
   pending: Mission | null;
   onPending: (mission: Mission | null) => void;
@@ -24,9 +24,23 @@ type Props = {
   onSkip: () => void;
   skipping: boolean;
   onExit: () => void;
+  guest?: undefined;
 };
 
-export function DopamineFlow({ pending, onPending, onProof, onSkip, skipping, onExit }: Props) {
+/** 로그인하지 않은 손님. 지역과 음식을 브라우저에서 뽑고 아무것도 저장하지 않는다. */
+type GuestProps = { guest: { onLogin: () => void } };
+
+const noop = () => {};
+
+export function DopamineFlow(props: MemberProps | GuestProps) {
+  const guest = props.guest ?? null;
+  const member = props.guest ? null : props;
+  const pending = member?.pending ?? null;
+  const onPending = member?.onPending ?? noop;
+  const onProof = member?.onProof ?? noop;
+  const onSkip = member?.onSkip ?? noop;
+  const skipping = member?.skipping ?? false;
+  const onExit = member?.onExit ?? noop;
   const { lang, t } = useLang();
   const [stage, setStage] = useState<Stage>("ready");
   const [rotation, setRotation] = useState(0);
@@ -50,6 +64,22 @@ export function DopamineFlow({ pending, onPending, onProof, onSkip, skipping, on
     setSpinning(true);
     setShowRegion(false);
     setShowFood(false);
+
+    if (guest) {
+      const index = Math.floor(Math.random() * REGIONS.length);
+      const region = REGIONS[index];
+      const food = region.foods[Math.floor(Math.random() * region.foods.length)];
+      setPick({ region, food, missionId: -1 });
+      setRotation((r) => nextRotation(r, index, REGIONS.length));
+      timers.current.push(
+        setTimeout(() => {
+          setSpinning(false);
+          setShowRegion(true);
+        }, SPIN_MS + 150),
+        setTimeout(() => setShowFood(true), SPIN_MS + 150 + FOOD_DELAY_MS),
+      );
+      return;
+    }
 
     // 지역과 음식은 서버가 뽑고 인증 대기로 남긴다. 대기 중인 음식이 있으면 넘기고 돌린다.
     let res;
@@ -97,13 +127,15 @@ export function DopamineFlow({ pending, onPending, onProof, onSkip, skipping, on
         >
           {t("dop.go")}
         </button>
-        <button
-          type="button"
-          onClick={onExit}
-          className="mt-4 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
-        >
-          {t("dop.scared")}
-        </button>
+        {!guest && (
+          <button
+            type="button"
+            onClick={onExit}
+            className="mt-4 text-sm text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+          >
+            {t("dop.scared")}
+          </button>
+        )}
       </div>
     );
   }
@@ -198,18 +230,33 @@ export function DopamineFlow({ pending, onPending, onProof, onSkip, skipping, on
         </button>
       )}
 
+      {guest && revealed && (
+        <>
+          <button
+            type="button"
+            onClick={guest.onLogin}
+            className="mt-3 w-full rounded-full border border-red-400/60 px-6 py-3 text-sm font-bold text-red-200 transition hover:bg-red-500/15"
+          >
+            {t("dop.guestProof")}
+          </button>
+          <p className="mt-2 text-xs text-zinc-500">{t("dop.guestNote")}</p>
+        </>
+      )}
+
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
         <Link href="/board" className="font-semibold text-red-300 underline underline-offset-4 hover:text-white">
           {t("dop.board")}
         </Link>
-        <button
-          type="button"
-          onClick={onExit}
-          disabled={spinning}
-          className="text-zinc-500 underline underline-offset-4 hover:text-zinc-300 disabled:opacity-50"
-        >
-          {t("dop.homeBack")}
-        </button>
+        {!guest && (
+          <button
+            type="button"
+            onClick={onExit}
+            disabled={spinning}
+            className="text-zinc-500 underline underline-offset-4 hover:text-zinc-300 disabled:opacity-50"
+          >
+            {t("dop.homeBack")}
+          </button>
+        )}
       </div>
     </div>
   );
