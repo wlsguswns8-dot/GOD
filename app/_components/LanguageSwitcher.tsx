@@ -8,7 +8,6 @@ import { useLang } from "./LangProvider";
 export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
   const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
-  const current = LANGS.find((l) => l.id === lang) ?? LANGS[0];
 
   return (
     <div className="absolute right-4 top-4 z-30 sm:right-6 sm:top-6">
@@ -25,7 +24,8 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
         }`}
       >
         <span aria-hidden="true">🌐</span>
-        {current.label}
+        {/* 어느 언어를 보고 있든 외국인도 알아보도록 버튼 이름은 영어로 고정한다. 지금 언어는 목록의 ✓ 로 보인다. */}
+        Language
         <span aria-hidden="true" className="text-xs opacity-60">
           ▾
         </span>
