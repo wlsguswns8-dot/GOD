@@ -619,6 +619,7 @@ const MESSAGES = {
     ja: "通報しました。管理者が確認します。",
   },
   "foot.board": { ko: "📸 인증 게시판", en: "📸 Photo board", ja: "📸 認証掲示板" },
+  "foot.class": { ko: "2026 웹페이지 만들기 수업", en: "2026 Web Page Making Class", ja: "2026 ウェブページ制作の授業" },
 
   /* 누구나 볼 수 있는 읽을거리 페이지 */
   "page.guide": { ko: "📖 음식 가이드", en: "📖 Food guides", ja: "📖 フードガイド" },
