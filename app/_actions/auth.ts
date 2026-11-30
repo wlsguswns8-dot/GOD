@@ -29,10 +29,9 @@ const RESET_MINUTES = 30;
 /** 한 회원에게 하루에 보낼 수 있는 재설정 메일 수 */
 const RESET_DAILY_LIMIT = 5;
 
-// 관리자 비밀번호는 원문 대신 해시만 둔다. 환경변수 ADMIN_PASSWORD_HASH 가 있으면 그것을 쓴다.
-const ADMIN_PASSWORD_HASH =
-  process.env.ADMIN_PASSWORD_HASH ||
-  "scrypt$f094e6c84a67d4bf15fbe7bfe81146c8$565c72a7cfd2817fbb5677cae78682f606dee70d4f65f069e207ca9c026aab5bd09f9751cecbe60aeb7b8cc3b955f8be8f2b9eefa821298a9bf1fc0134f0271a";
+// 관리자 비밀번호 해시는 환경변수 ADMIN_PASSWORD_HASH 에만 둔다. 저장소가 공개라 코드에는 넣지 않는다.
+// 값이 없으면 관리자 로그인을 막는다. 해시는 `npm run hash-password` 로 만든다.
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH ?? "";
 
 // 안내 문구는 사용자가 고른 언어로 돌려준다.
 async function fail(key: MessageKey): Promise<ActionResult> {
@@ -130,6 +129,11 @@ export async function login(formData: FormData): Promise<ActionResult> {
 export async function adminLogin(formData: FormData): Promise<ActionResult> {
   const username = field(formData, "username").trim();
   const password = field(formData, "password");
+
+  if (!ADMIN_PASSWORD_HASH.startsWith("scrypt$")) {
+    console.error("ADMIN_PASSWORD_HASH 환경변수가 없거나 형식이 틀려서 관리자 로그인을 막았습니다.");
+    return fail("err.adminNotSet");
+  }
 
   try {
     const sql = await db();

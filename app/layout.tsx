@@ -23,8 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   return {
     metadataBase: new URL(SITE_URL),
-    title: translate(lang, "site.name"),
+    title: translate(lang, "site.seoTitle"),
     description: translate(lang, "site.desc"),
+    // 새 이름이 검색에 자리 잡을 때까지 옛 이름과 많이 들어오는 검색어도 함께 알린다.
+    keywords: ["랜덤 맛 여행", "오늘 저녁 뭐 먹지", "저녁메뉴 룰렛", "랜덤 저녁 메뉴", "지역 맛집 룰렛", "메뉴 추천 룰렛"],
     alternates: {
       canonical: "/",
       types: { "application/rss+xml": [{ url: "/rss.xml", title: SITE_NAME }] },

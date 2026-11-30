@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLang } from "./LangProvider";
 
 export type WheelSlice = { label: string; starve: boolean };
@@ -7,6 +8,8 @@ const COLORS = ["#ee6a2c", "#ffc857", "#5dbb86", "#f3eedf", "#7fb2e0", "#f29ba8"
 const R = 140;
 
 export const SPIN_MS = 3400;
+/** 돌기 시작하고 이만큼 지나 바퀴가 빨리 돌 때 글자 방향을 바꾼다. */
+const FLIP_DELAY_MS = 180;
 
 function point(deg: number, r: number) {
   const rad = (deg * Math.PI) / 180;
@@ -48,6 +51,13 @@ export function Wheel({
   pointerClassName?: string;
 }) {
   const { t } = useLang();
+  // 글자를 뒤집을지는 룰렛이 멈출 자리 기준으로 정한다. 돌기 시작한 그 순간에 바꾸면 멈춰 있는 바퀴에서
+  // 글자가 뒤집히는 게 보이니, 바퀴가 빨리 돌고 있을 때(조금 지난 뒤) 바꾼다.
+  const [labelRotation, setLabelRotation] = useState(rotation);
+  useEffect(() => {
+    const timer = setTimeout(() => setLabelRotation(rotation), FLIP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [rotation]);
   const n = slices.length;
   const per = 360 / Math.max(n, 1);
   const radial = n >= RADIAL_FROM;
@@ -91,7 +101,7 @@ export function Wheel({
         {slices.map((s, i) => {
           const angle = i * per + per / 2;
           // 룰렛이 멈췄을 때 이 칸이 화면에서 놓이는 각도(위쪽 0도, 시계 방향).
-          const onScreen = (((angle + rotation) % 360) + 360) % 360;
+          const onScreen = (((angle + labelRotation) % 360) + 360) % 360;
           // 왼쪽 절반(세로 글씨)이나 아래 절반(가로 글씨)에 오는 칸은 글자를 뒤집어 거꾸로 보이지 않게 한다.
           const flip = radial ? onScreen > 180 : onScreen > 90 && onScreen < 270;
           const textTransform = radial

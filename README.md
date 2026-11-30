@@ -76,4 +76,4 @@ npm run dev
 | `ANTHROPIC_API_KEY` | AI 상담원 |
 | `RESEND_API_KEY`, `MAIL_FROM` | 비밀번호 찾기 메일 |
 | `NEXT_PUBLIC_SITE_URL` | 사이트 주소 (공유 링크, 메일 링크) |
-| `ADMIN_PASSWORD_HASH` | 관리자 비밀번호 해시 |
+| `ADMIN_PASSWORD_HASH` | 관리자 비밀번호 해시. `npm run hash-password`로 만듭니다. 없으면 관리자 로그인이 막힙니다. |

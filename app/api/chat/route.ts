@@ -164,7 +164,8 @@ export async function POST(request: Request) {
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       const response = await client.beta.messages.create({
         model: MODEL,
-        max_tokens: 16000,
+        // 답은 2~4문장이라 짧게 끊는다. 누가 많이 불러도 비용이 크게 나가지 않게 한다.
+        max_tokens: 2000,
         system: SYSTEM,
         tools: TOOLS,
         messages,

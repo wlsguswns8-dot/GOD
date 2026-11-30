@@ -35,8 +35,15 @@ export const DATE_LOCALE: Record<Lang, string> = { ko: "ko-KR", en: "en-US", ja:
 
 const MESSAGES = {
   "site.name": { ko: "랜덤 맛 여행", en: "Random Food Trip", ja: "ランダムグルメ旅", zh: "随机美食之旅" },
+  /* 검색 결과에 보이는 제목. 검색이 많이 들어오는 옛 이름 '오늘 저녁 뭐 먹지'를 새 이름 뒤에 같이 둔다. */
+  "site.seoTitle": {
+    ko: "랜덤 맛 여행 | 오늘 저녁 뭐 먹지? 지역 맛집 룰렛",
+    en: "Random Food Trip | What should I eat? Korean food roulette",
+    ja: "ランダムグルメ旅 | 今日なに食べる？韓国グルメルーレット",
+    zh: "随机美食之旅 | 今天吃什么？韩国美食轮盘",
+  },
   "site.desc": {
-    ko: "룰렛이 고른 지역의 대표 음식을 먹고 인증하는 랜덤 맛 여행. 내 근처부터 전국까지!",
+    ko: "오늘 저녁 뭐 먹지 고민될 때, 룰렛이 고른 지역의 대표 음식을 먹고 인증하는 랜덤 맛 여행(옛 이름: 오늘 저녁 뭐 먹지). 내 근처부터 전국까지!",
     en: "A random food trip around Korea: the roulette picks a region and its local dish. Start near you or go nationwide.",
     ja: "ルーレットが選んだ地域の名物を食べに行くランダムグルメ旅。近場から全国まで！",
     zh: "轮盘选地区、选当地美食的随机美食之旅。从身边到全韩国！",
@@ -158,6 +165,12 @@ const MESSAGES = {
     en: "Incorrect admin username or password.",
     ja: "管理者IDまたはパスワードが違います。",
     zh: "管理员账号或密码不正确。",
+  },
+  "err.adminNotSet": {
+    ko: "관리자 비밀번호가 아직 설정되지 않았어요. 배포 설정의 ADMIN_PASSWORD_HASH 를 확인해 주세요.",
+    en: "The admin password isn't set up yet. Check ADMIN_PASSWORD_HASH in the deployment settings.",
+    ja: "管理者パスワードがまだ設定されていません。デプロイ設定の ADMIN_PASSWORD_HASH を確認してください。",
+    zh: "尚未设置管理员密码。请检查部署设置中的 ADMIN_PASSWORD_HASH。",
   },
   "err.relogin": { ko: "다시 로그인해 주세요.", en: "Please log in again.", ja: "もう一度ログインしてください。", zh: "请重新登录。" },
   "err.noMenu": {
