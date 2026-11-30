@@ -32,7 +32,7 @@ const RESET_DAILY_LIMIT = 5;
 // 관리자 비밀번호는 원문 대신 해시만 둔다. 환경변수 ADMIN_PASSWORD_HASH 가 있으면 그것을 쓴다.
 const ADMIN_PASSWORD_HASH =
   process.env.ADMIN_PASSWORD_HASH ||
-  "scrypt$2457954a7d20e2dc675c911845116c45$2ae4fb3926cb181f0073ab90106fe38f9da84e9d5f7c1cb7d1e2565f01e208a7ffa867c42b9d433b01d29b71f0e669ff91bb3c3f328913cb998af792845a11af";
+  "scrypt$f094e6c84a67d4bf15fbe7bfe81146c8$565c72a7cfd2817fbb5677cae78682f606dee70d4f65f069e207ca9c026aab5bd09f9751cecbe60aeb7b8cc3b955f8be8f2b9eefa821298a9bf1fc0134f0271a";
 
 // 안내 문구는 사용자가 고른 언어로 돌려준다.
 async function fail(key: MessageKey): Promise<ActionResult> {
