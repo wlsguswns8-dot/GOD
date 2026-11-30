@@ -88,10 +88,19 @@ export function Wheel({
             );
           })
         )}
-        {slices.map((s, i) => (
-          <g key={`t${i}`} transform={`rotate(${i * per + per / 2})`}>
+        {slices.map((s, i) => {
+          const angle = i * per + per / 2;
+          // 룰렛이 멈췄을 때 이 칸이 화면에서 놓이는 각도(위쪽 0도, 시계 방향).
+          const onScreen = (((angle + rotation) % 360) + 360) % 360;
+          // 왼쪽 절반(세로 글씨)이나 아래 절반(가로 글씨)에 오는 칸은 글자를 뒤집어 거꾸로 보이지 않게 한다.
+          const flip = radial ? onScreen > 180 : onScreen > 90 && onScreen < 270;
+          const textTransform = radial
+            ? `translate(0 ${-R * 0.6}) rotate(${flip ? 90 : -90})`
+            : `translate(0 ${-R * 0.62})${flip ? " rotate(180)" : ""}`;
+          return (
+          <g key={`t${i}`} transform={`rotate(${angle})`}>
             <text
-              transform={radial ? `translate(0 ${-R * 0.6}) rotate(-90)` : `translate(0 ${-R * 0.62})`}
+              transform={textTransform}
               textAnchor="middle"
               dominantBaseline="middle"
               fontSize={fontSize}
@@ -101,7 +110,8 @@ export function Wheel({
               {s.starve ? `💀 ${shorten(s.label, maxWidth)}` : shorten(s.label, maxWidth)}
             </text>
           </g>
-        ))}
+          );
+        })}
         <circle r="22" fill="#d42a1f" stroke="#0a0c1f" strokeWidth="4" />
         <circle r="6" fill="#ffc857" />
       </svg>

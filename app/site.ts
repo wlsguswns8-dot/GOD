@@ -1,5 +1,5 @@
-export const SITE_NAME = "오늘 저녁 뭐 먹지";
-export const SITE_DESCRIPTION = "오늘도 수고한 당신을 위한 랜덤 저녁 메뉴 추천";
+export const SITE_NAME = "랜덤 맛 여행";
+export const SITE_DESCRIPTION = "룰렛이 고른 지역의 대표 음식을 먹고 인증하는 랜덤 맛 여행";
 
 /**
  * 사이트의 공개 주소. 배포할 때 NEXT_PUBLIC_SITE_URL에 실제 도메인을 넣는다.

@@ -1,8 +1,8 @@
 import { InfoPage, infoMetadata } from "../_components/InfoPage";
-import { OWNER, OWNER_ADDRESS, OWNER_EMAIL } from "../owner";
+import { OWNER, OWNER_EMAIL } from "../owner";
 
 export function generateMetadata() {
-  return infoMetadata("page.contact", "/contact", "'오늘 저녁 뭐 먹지' 운영자에게 문의하는 방법을 안내합니다.");
+  return infoMetadata("page.contact", "/contact", "'랜덤 맛 여행' 운영자에게 문의하는 방법을 안내합니다.");
 }
 
 export default function ContactPage() {
@@ -20,8 +20,6 @@ export default function ContactPage() {
         {
           p: "화면 오른쪽 아래 💬 버튼을 누르면 AI 상담원과 대화할 수 있습니다. 사용법을 바로 물어볼 수 있고, 이름과 연락처, 문의 내용을 남기면 운영자에게 전달됩니다.",
         },
-        { h: "주소" },
-        { p: OWNER_ADDRESS },
         {
           tip: "개인정보 열람, 수정, 삭제를 요청하실 때는 가입하신 이메일 주소로 보내 주시면 본인 확인이 쉽습니다.",
         },

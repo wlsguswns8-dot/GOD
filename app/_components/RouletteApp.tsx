@@ -91,9 +91,11 @@ type Props = {
   initialEmail: string | null;
   /** 지역 정복 도장판. 인증샷을 올린 지역들. 인증샷을 올리면 서버에서 다시 받아 온다. */
   stamps: string[];
+  /** 오늘 남은 랜덤 맛 여행 횟수 */
+  dopamineLeft: number;
 };
 
-export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail, stamps }: Props) {
+export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail, stamps, dopamineLeft }: Props) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [wallet, setWallet] = useState(initialWallet);
@@ -324,6 +326,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
           skipping={skipping}
           hideBanner
           onReveal={setDopRevealed}
+          initialLeft={dopamineLeft}
         />
       </section>
 

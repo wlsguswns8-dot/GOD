@@ -10,6 +10,6 @@ export const getLang = cache(async (): Promise<Lang> => {
 });
 
 /** 서버 액션이 돌려줄 안내 문구를 지금 언어로 만든다. */
-export async function serverT(key: MessageKey) {
-  return translate(await getLang(), key);
+export async function serverT(key: MessageKey, vars?: Record<string, string | number>) {
+  return translate(await getLang(), key, vars);
 }

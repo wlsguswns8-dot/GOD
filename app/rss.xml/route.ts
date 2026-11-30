@@ -63,7 +63,7 @@ export function GET() {
   <channel>
     <title>${escapeXml(SITE_NAME)}</title>
     <link>${escapeXml(SITE_URL)}</link>
-    <description>${escapeXml(`${SITE_DESCRIPTION}. 매일 저녁 메뉴 하나를 골라 드려요.`)}</description>
+    <description>${escapeXml(`${SITE_DESCRIPTION}. 다녀온 사람들의 인증 글을 모아 보여드려요.`)}</description>
     <language>ko-KR</language>
     <lastBuildDate>${new Date(now).toUTCString()}</lastBuildDate>
     <ttl>60</ttl>

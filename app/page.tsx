@@ -4,7 +4,7 @@ import type { Category, PriceRange, Situation } from "./menus";
 import { db } from "./_lib/db";
 import { getViewer } from "./_lib/session";
 import { loadWallet } from "./_lib/wallet";
-import { loadPendingMission } from "./_lib/missions";
+import { dopamineLeft, loadPendingMission } from "./_lib/missions";
 import { listStampedRegions } from "./_lib/board-data";
 import { AuthScreen } from "./_components/AuthScreen";
 import { RouletteApp } from "./_components/RouletteApp";
@@ -47,12 +47,13 @@ export default async function Home() {
   }
 
   const sql = await db();
-  const [wallet, history, pending, [account], stamps] = await Promise.all([
+  const [wallet, history, pending, [account], stamps, dopLeft] = await Promise.all([
     loadWallet(sql, viewer.id),
     loadHistory(viewer.id),
     loadPendingMission(sql, viewer.id),
     sql<{ email: string | null }[]>`select email from users where id = ${viewer.id}`,
     listStampedRegions(viewer.id),
+    dopamineLeft(sql, viewer.id),
   ]);
   return (
     <>
@@ -63,6 +64,7 @@ export default async function Home() {
         initialPending={pending}
         initialEmail={account?.email ?? null}
         stamps={stamps}
+        dopamineLeft={dopLeft}
       />
       <ChatWidget />
     </>

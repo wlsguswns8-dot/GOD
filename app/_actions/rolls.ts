@@ -14,11 +14,11 @@ import {
 } from "../menus";
 import type { Wallet } from "../account";
 import type { Mission } from "../board";
-import { REGIONS, dailyDopamine, kstDay } from "../regions";
+import { DOPAMINE_DAILY, REGIONS, dailyDopamine, kstDay } from "../regions";
 import { db } from "../_lib/db";
 import { getViewer } from "../_lib/session";
 import { loadWallet, saveWallet } from "../_lib/wallet";
-import { loadPendingMission, type Tx } from "../_lib/missions";
+import { dopamineLeft, loadPendingMission, type Tx } from "../_lib/missions";
 import { serverT } from "../_lib/lang";
 
 type PendingFailure = { ok: false; reason: "pending"; pending: Mission; message: string };
@@ -30,8 +30,9 @@ export type SpinResult =
   | { ok: false; wallet: Wallet | null; reason: "soldOut" | "invalid" | "auth"; message: string };
 
 export type DopamineResult =
-  | { ok: true; region: string; food: string; mission: Mission }
+  | { ok: true; region: string; food: string; mission: Mission; left: number }
   | PendingFailure
+  | { ok: false; reason: "limit"; left: 0; message: string }
   | { ok: false; reason: "auth" | "error"; message: string };
 
 
@@ -55,10 +56,10 @@ async function commitSkip(tx: Tx, userId: number, skip: number | null) {
     where id = ${skip} and user_id = ${userId} and status = 'pending'`;
 }
 
-async function insertMission(tx: Tx, userId: number, m: Omit<Mission, "id">): Promise<Mission> {
+async function insertMission(tx: Tx, userId: number, m: Omit<Mission, "id">, daily = false): Promise<Mission> {
   const [row] = await tx<{ id: number }[]>`
-    insert into missions (user_id, source, menu_name, region)
-    values (${userId}, ${m.source}, ${m.menuName}, ${m.region})
+    insert into missions (user_id, source, menu_name, region, daily)
+    values (${userId}, ${m.source}, ${m.menuName}, ${m.region}, ${daily})
     returning id`;
   return { id: row.id, ...m };
 }
@@ -131,14 +132,25 @@ export async function spinRoll(input: {
   });
 }
 
-/** 도파민 모드 룰렛. 지역과 음식을 서버에서 뽑고 인증 대기로 남긴다. 무료 횟수는 쓰지 않는다. */
-/** 도파민 룰렛. daily 면 오늘의 도파민(그날 모두 같은 결과)을 뽑는다. */
-export async function spinDopamine(input: { skip: number | null; daily?: boolean }): Promise<DopamineResult> {
+/**
+ * 랜덤 맛 여행(도파민) 룰렛. 지역과 음식을 서버에서 뽑고 인증 대기로 남긴다.
+ * 하루 DOPAMINE_DAILY 번까지. daily 면 오늘의 도파민(그날 모두 같은 결과)을 뽑고 횟수는 쓰지 않는다.
+ * regions 를 주면 그 지역들(내 위치 근처) 안에서만 뽑는다.
+ */
+export async function spinDopamine(input: { skip: number | null; daily?: boolean; regions?: string[] }): Promise<DopamineResult> {
   const viewer = await getViewer();
   if (viewer?.kind !== "user") return { ok: false, reason: "auth", message: await serverT("err.relogin") };
 
   const skip = skipId(input?.skip);
-  const pendingMsg = await serverT("err.pending");
+  const daily = input?.daily === true;
+  // 브라우저가 보낸 지역 목록은 아는 지역만 남긴다. 하나도 없으면 전국.
+  const asked = Array.isArray(input?.regions) ? input.regions : [];
+  const allowed = REGIONS.filter((r) => asked.includes(r.id));
+  const pool = allowed.length > 0 ? allowed : REGIONS;
+  const [pendingMsg, limitMsg] = await Promise.all([
+    serverT("err.pending"),
+    serverT("dop.limitReached", { n: DOPAMINE_DAILY }),
+  ]);
   try {
     const sql = await db();
     return await sql.begin(async (tx): Promise<DopamineResult> => {
@@ -147,12 +159,20 @@ export async function spinDopamine(input: { skip: number | null; daily?: boolean
       const blocked = await checkPending(tx, viewer.id, skip);
       if (blocked) return { ok: false, reason: "pending", pending: blocked, message: pendingMsg };
 
-      const today = input?.daily === true ? dailyDopamine(kstDay()) : null;
-      const region = today?.region ?? pickRandom(REGIONS);
+      const left = await dopamineLeft(tx, viewer.id);
+      if (!daily && left <= 0) return { ok: false, reason: "limit", left: 0, message: limitMsg };
+
+      const today = daily ? dailyDopamine(kstDay()) : null;
+      const region = today?.region ?? pickRandom(pool);
       const food = today?.food ?? pickRandom(region.foods);
       await commitSkip(tx, viewer.id, skip);
-      const mission = await insertMission(tx, viewer.id, { source: "dopamine", menuName: food.name.ko, region: region.id });
-      return { ok: true, region: region.id, food: food.name.ko, mission };
+      const mission = await insertMission(
+        tx,
+        viewer.id,
+        { source: "dopamine", menuName: food.name.ko, region: region.id },
+        daily,
+      );
+      return { ok: true, region: region.id, food: food.name.ko, mission, left: daily ? left : left - 1 };
     });
   } catch (e) {
     console.error("도파민 룰렛 실패", e);

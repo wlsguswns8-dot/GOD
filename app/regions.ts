@@ -283,3 +283,53 @@ export function findRegionFood(regionId: string, foodKo: string) {
   const food = region?.foods.find((f) => f.name.ko === foodKo);
   return region && food ? { region, food } : null;
 }
+
+/** 하루에 돌릴 수 있는 랜덤 맛 여행(도파민) 룰렛 횟수. 오늘의 도파민은 누가 돌려도 같은 결과라 세지 않는다. */
+export const DOPAMINE_DAILY = 3;
+
+/** 시·도의 대표 지점(위도, 경도). 광역시는 시청, 도는 대략 한가운데. 내 위치에서 가까운 곳을 고를 때 쓴다. */
+const REGION_POS: Record<string, [number, number]> = {
+  서울: [37.5665, 126.978],
+  부산: [35.1796, 129.0756],
+  대구: [35.8714, 128.6014],
+  인천: [37.4563, 126.7052],
+  광주: [35.1595, 126.8526],
+  대전: [36.3504, 127.3845],
+  울산: [35.5384, 129.3114],
+  세종: [36.48, 127.289],
+  경기: [37.4138, 127.5183],
+  강원: [37.8228, 128.1555],
+  충북: [36.8, 127.7],
+  충남: [36.5184, 126.8],
+  전북: [35.7175, 127.153],
+  전남: [34.8679, 126.991],
+  경북: [36.4919, 128.8889],
+  경남: [35.4606, 128.2132],
+  제주: [33.4996, 126.5312],
+};
+
+/** 두 지점 사이의 거리(km). 지구를 공으로 보고 계산한다. */
+function distanceKm(a: [number, number], b: [number, number]) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLng = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** 반경 선택지(km). 0 은 전국. */
+export const RADIUS_OPTIONS = [50, 100, 200, 0] as const;
+export type Radius = (typeof RADIUS_OPTIONS)[number];
+
+/** 룰렛이 너무 시시하지 않도록 반경이 좁아도 가까운 곳은 이만큼 넣는다. */
+const NEAR_MIN = 2;
+
+/**
+ * 내 위치에서 반경 안에 있는 시·도. 가까운 순서로 돌려준다.
+ * 반경 안이 너무 적으면 가장 가까운 NEAR_MIN 곳은 넣는다. radius 가 0 이면 전국.
+ */
+export function nearbyRegions(pos: [number, number], radius: Radius): Region[] {
+  if (radius === 0) return REGIONS;
+  const sorted = REGIONS.map((r) => ({ r, d: distanceKm(pos, REGION_POS[r.id]) })).sort((x, y) => x.d - y.d);
+  return sorted.filter((x, i) => x.d <= radius || i < NEAR_MIN).map((x) => x.r);
+}

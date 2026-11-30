@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLang } from "./LangProvider";
-import { OWNER, OWNER_ADDRESS as ADDRESS, OWNER_EMAIL as EMAIL } from "../owner";
+import { OWNER, OWNER_EMAIL as EMAIL } from "../owner";
 
 /** 수업에서 서로 링크를 걸어 주는 사이트들 */
 const FAMILY_SITES = [
@@ -29,8 +29,6 @@ export function Footer() {
             {EMAIL}
           </a>
         </span>
-        <span aria-hidden="true">·</span>
-        <span className="break-keep">{t("foot.address", { addr: ADDRESS })}</span>
       </address>
 
       <nav aria-label={t("foot.links")} className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">

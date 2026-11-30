@@ -31,7 +31,8 @@ export function Tarp({ lightsOut = false, onHome }: { lightsOut?: boolean; onHom
 
   return (
     <header className="relative z-20 w-full">
-      <div className="tarp-cloth px-4 pt-16 pb-5 text-center sm:pt-14">
+      {/* 휴대폰에서는 오른쪽 위 언어 버튼 자리만큼 양옆을 비워 제목과 겹치지 않게 한다. */}
+      <div className="tarp-cloth px-12 pt-14 pb-5 text-center sm:px-4 sm:pt-14">
         <h1 className="font-display text-[2.6rem] leading-none text-chalk [text-shadow:0_3px_0_rgba(110,28,0,0.55)] break-keep sm:text-6xl">
           {onHome ? (
             <button type="button" onClick={onHome} title={t("nav.home")} className={`cursor-pointer ${sign}`}>

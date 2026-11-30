@@ -1,6 +1,8 @@
-# 오늘 저녁 뭐 먹지
+# 랜덤 맛 여행
 
-랜덤 메뉴 추천 룰렛. 회원마다 로그인 기록과 룰렛 기록을 PostgreSQL에 저장한다.
+룰렛이 고른 지역의 대표 음식을 먹고 인증하는 랜덤 맛 여행 사이트(옛 이름: 오늘 저녁 뭐 먹지).
+도파민 룰렛은 내 근처 50·100·200km 또는 전국에서 돌릴 수 있고 하루 3번까지다(오늘의 도파민은 횟수에서 빠진다).
+회원마다 로그인 기록과 룰렛 기록을 PostgreSQL에 저장한다.
 
 ## DB 설정 (필수)
 
@@ -25,7 +27,7 @@
 3. Vercel 환경변수에 넣고 다시 배포한다.
    ```
    RESEND_API_KEY=re_...
-   MAIL_FROM=오늘 저녁 뭐 먹지 <no-reply@carryaout.co.kr>
+   MAIL_FROM=랜덤 맛 여행 <no-reply@carryaout.co.kr>
    ```
    재설정 링크 주소는 `NEXT_PUBLIC_SITE_URL`(없으면 Vercel 운영 주소)을 쓴다.
 

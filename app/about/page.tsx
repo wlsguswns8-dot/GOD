@@ -4,7 +4,7 @@ import { REGIONS } from "../regions";
 import { OWNER, OWNER_EMAIL } from "../owner";
 
 export function generateMetadata() {
-  return infoMetadata("page.about", "/about", "저녁 메뉴 고민을 룰렛으로 끝내 주는 '오늘 저녁 뭐 먹지'를 소개합니다.");
+  return infoMetadata("page.about", "/about", "룰렛이 고른 지역의 맛을 찾아 떠나는 '랜덤 맛 여행'을 소개합니다.");
 }
 
 export default function AboutPage() {
@@ -13,7 +13,7 @@ export default function AboutPage() {
       titleKey="page.about"
       blocks={[
         {
-          p: "'오늘 저녁 뭐 먹지'는 매일 저녁 반복되는 메뉴 고민을 줄이기 위해 만든 메뉴 추천 사이트입니다. 가격대와 먹는 상황, 음식 종류를 고르면 조건에 맞는 메뉴 중 하나를 룰렛으로 골라 줍니다.",
+          p: "'랜덤 맛 여행'은 룰렛이 고른 지역의 대표 음식을 먹으러 떠나는 사이트입니다. 내 근처부터 전국까지 범위를 정해 17개 시·도 중 한 곳과 그 지역 음식을 뽑고, 먹고 인증하면 지도에 도장이 찍힙니다. 가까이서 한 끼만 고르고 싶을 때는 가격대와 상황으로 고르는 메뉴 룰렛도 쓸 수 있습니다.",
         },
         { h: "왜 만들었나요" },
         {

@@ -2,7 +2,7 @@ import { InfoPage, infoMetadata } from "../_components/InfoPage";
 import { OWNER_EMAIL } from "../owner";
 
 export function generateMetadata() {
-  return infoMetadata("page.terms", "/terms", "'오늘 저녁 뭐 먹지' 서비스 이용약관입니다.");
+  return infoMetadata("page.terms", "/terms", "'랜덤 맛 여행' 서비스 이용약관입니다.");
 }
 
 export default function TermsPage() {
@@ -13,7 +13,7 @@ export default function TermsPage() {
       blocks={[
         { h: "제1조 (목적)" },
         {
-          p: "이 약관은 '오늘 저녁 뭐 먹지'(이하 '사이트')가 제공하는 메뉴 추천 룰렛, 인증 게시판, 음식 가이드 등 서비스의 이용 조건과 절차를 정합니다.",
+          p: "이 약관은 '랜덤 맛 여행'(이하 '사이트')가 제공하는 메뉴 추천 룰렛, 인증 게시판, 음식 가이드 등 서비스의 이용 조건과 절차를 정합니다.",
         },
         { h: "제2조 (서비스 내용)" },
         {

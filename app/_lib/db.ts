@@ -122,6 +122,8 @@ function ensureSchema(sql: Sql) {
       )`;
     // 회원마다 인증 대기는 하나만 있을 수 있다.
     await sql`create unique index if not exists missions_one_pending on missions (user_id) where status = 'pending'`;
+    // 오늘의 도파민으로 뽑은 음식. 하루 3번 제한에서 빼려고 따로 표시한다.
+    await sql`alter table missions add column if not exists daily boolean not null default false`;
 
     // 인증 게시판. 사진은 줄인 JPEG 를 원본(photo)과 목록용 정사각형(thumb)으로 나눠 둔다.
     await sql`

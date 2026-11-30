@@ -10,14 +10,15 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="absolute right-4 top-4 z-30 sm:right-6 sm:top-6">
+    // 휴대폰에서는 사이트 제목과 겹치지 않게 지구본 아이콘만 작게 보이고, 넓은 화면에서 "Language" 글자를 붙인다.
+    <div className="absolute right-3 top-3 z-30 sm:right-6 sm:top-6">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={t("lang.label")}
-        className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold shadow-sm backdrop-blur-xl transition ${
+        aria-label={`Language · ${t("lang.label")}`}
+        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm font-semibold shadow-sm backdrop-blur-xl transition sm:px-3 ${
           dark
             ? "border-white/15 bg-zinc-900/70 text-zinc-100 hover:bg-zinc-800"
             : "border-white/70 bg-white/85 text-zinc-800 hover:bg-white"
@@ -25,8 +26,8 @@ export function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
       >
         <span aria-hidden="true">🌐</span>
         {/* 어느 언어를 보고 있든 외국인도 알아보도록 버튼 이름은 영어로 고정한다. 지금 언어는 목록의 ✓ 로 보인다. */}
-        Language
-        <span aria-hidden="true" className="text-xs opacity-60">
+        <span className="hidden sm:inline">Language</span>
+        <span aria-hidden="true" className="hidden text-xs opacity-60 sm:inline">
           ▾
         </span>
       </button>
