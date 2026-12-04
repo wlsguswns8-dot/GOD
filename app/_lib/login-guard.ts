@@ -40,3 +40,20 @@ export async function clearFailures(sql: Tx, account: string) {
 }
 
 export const LOCK_MINUTES = WINDOW_MINUTES;
+
+/**
+ * 회원가입 횟수 제한. 봇이 계정을 대량으로 만들지 못하게 같은 IP 에서 한 시간에 이만큼만 받는다.
+ * 기록은 로그인 실패와 같은 표에 'signup:IP' 키로 남긴다(하루 지나면 recordFailure 가 함께 지운다).
+ */
+const MAX_SIGNUPS_PER_HOUR = 5;
+
+export async function signupBlocked(sql: Tx, ip: string) {
+  const [row] = await sql<{ n: number }[]>`
+    select count(*)::int as n from login_failures
+    where key = ${`signup:${ip}`} and at > now() - interval '1 hour'`;
+  return row.n >= MAX_SIGNUPS_PER_HOUR;
+}
+
+export async function recordSignup(sql: Tx, ip: string) {
+  await sql`insert into login_failures (key) values (${`signup:${ip}`})`;
+}

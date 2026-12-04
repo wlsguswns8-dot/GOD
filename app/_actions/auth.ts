@@ -15,7 +15,7 @@ import {
   type ActionResult,
 } from "../account";
 import { db, isUniqueViolation } from "../_lib/db";
-import { clearFailures, clientIp, isLocked, recordFailure } from "../_lib/login-guard";
+import { clearFailures, clientIp, isLocked, recordFailure, recordSignup, signupBlocked } from "../_lib/login-guard";
 import { hashPassword, verifyPassword } from "../_lib/password";
 import { createSession, destroySession, getViewer } from "../_lib/session";
 import { getLang, serverT } from "../_lib/lang";
@@ -85,11 +85,14 @@ export async function signup(formData: FormData): Promise<ActionResult> {
 
   try {
     const sql = await db();
+    const ip = await clientIp();
+    if (await signupBlocked(sql, ip)) return fail("err.tooManySignups");
     const [taken] = await sql`select 1 from users where lower(email) = ${email}`;
     if (taken) return fail("err.emailTaken");
     await sql`
       insert into users (username, nickname, email, password_hash)
       values (${username}, ${nickname}, ${email}, ${await hashPassword(password)})`;
+    await recordSignup(sql, ip);
     return { ok: true };
   } catch (e) {
     // 중복확인 뒤 그 사이에 다른 사람이 같은 값으로 가입한 경우

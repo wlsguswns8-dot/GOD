@@ -22,6 +22,8 @@ export async function createSession(target: { userId: number } | { admin: true }
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   const userId = "userId" in target ? target.userId : null;
+  // 만료된 세션이 표에 계속 쌓이지 않게 로그인할 때마다 함께 지운다.
+  await sql`delete from sessions where expires_at < now()`;
   await sql`
     insert into sessions (token_hash, user_id, is_admin, expires_at)
     values (${hashToken(token)}, ${userId}, ${!("userId" in target)}, ${expires})`;

@@ -12,6 +12,11 @@ export const maxDuration = 60;
 const MODEL = "claude-opus-5-5";
 /** 손님 한 명이 하루에 보낼 수 있는 메시지 수 */
 const DAILY_LIMIT = 20;
+/**
+ * 사이트 전체가 하루에 보낼 수 있는 메시지 수. 손님별 제한은 IP 를 바꿔 가며 피할 수 있어서,
+ * 누가 마구 불러도 하루 요금이 이 이상 나가지 않게 막는다.
+ */
+const SITE_DAILY_LIMIT = 300;
 /** 도구 호출 반복 상한. 모델이 도구만 계속 부르며 멈추지 않는 경우를 막는다. */
 const MAX_TURNS = 6;
 const MAX_HISTORY = 20;
@@ -102,6 +107,14 @@ async function countUse(key: string) {
   return row.count;
 }
 
+/** 오늘 사이트 전체에서 보낸 메시지 수 */
+async function siteUseToday() {
+  const sql = await db();
+  const [row] = await sql<{ total: number }[]>`
+    select coalesce(sum(count), 0)::int as total from chat_usage where day = ${todayKst()}`;
+  return row.total;
+}
+
 function clean(v: unknown, max: number) {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
@@ -151,6 +164,8 @@ export async function POST(request: Request) {
   const userId = viewer?.kind === "user" ? viewer.id : null;
 
   try {
+    // 사이트 전체 상한을 먼저 본다. 넘었으면 손님 횟수도 올리지 않는다.
+    if ((await siteUseToday()) >= SITE_DAILY_LIMIT) return fail("chat.err.closed", 429);
     if ((await countUse(guestKey(request, userId))) > DAILY_LIMIT) return fail("chat.err.limit", 429);
   } catch (e) {
     console.error("상담 횟수 확인 실패", e);

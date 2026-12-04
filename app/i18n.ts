@@ -469,6 +469,12 @@ const MESSAGES = {
     ja: "本日のご相談は20回までです。また明日ご利用ください。",
     zh: "今天最多可以咨询20次，请明天再来。",
   },
+  "chat.err.closed": {
+    ko: "오늘 상담원 이용이 많아 마감됐어요. 내일 다시 이용해 주세요.",
+    en: "The assistant has reached today's capacity. Please come back tomorrow.",
+    ja: "本日の相談受付は終了しました。また明日ご利用ください。",
+    zh: "今天的咨询名额已满，请明天再来。",
+  },
   "chat.err.busy": {
     ko: "상담이 몰려 있어요. 잠시 뒤에 다시 보내 주세요.",
     en: "The assistant is busy. Please try again in a moment.",
@@ -876,6 +882,12 @@ const MESSAGES = {
     zh: "未登录时转出的结果不会被保存。",
   },
 
+  "err.tooManySignups": {
+    ko: "이 곳에서 회원가입이 너무 많았어요. 한 시간 뒤에 다시 시도해 주세요.",
+    en: "Too many sign-ups from here. Please try again in an hour.",
+    ja: "ここからの登録が多すぎます。1時間後にもう一度お試しください。",
+    zh: "此处注册次数过多，请一小时后再试。",
+  },
   "err.tooManyLogins": {
     ko: "로그인을 너무 많이 틀렸어요. 10분 뒤에 다시 시도해 주세요.",
     en: "Too many failed logins. Please try again in 10 minutes.",
