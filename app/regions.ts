@@ -9,6 +9,8 @@ export type RegionFood = {
 export type Region = {
   /** 룰렛 칸에 들어가는 짧은 한국어 이름. 인증샷 기록에 저장하는 고유값이다. */
   id: string;
+  /** 지역 소개 페이지 주소에 쓰는 영문 이름 (/regions/seoul). 한 번 정하면 바꾸지 않는다. */
+  slug: string;
   /** 룰렛 칸에 들어가는 짧은 이름 */
   short: L10n;
   /** 결과 화면에 보여줄 이름 */
@@ -24,6 +26,7 @@ const f = (ko: string, en: string, ja: string, zh: string, emoji: string): Regio
 export const REGIONS: Region[] = [
   {
     id: "서울",
+    slug: "seoul",
     short: { ko: "서울", en: "Seoul", ja: "ソウル", zh: "首尔" },
     name: { ko: "서울특별시", en: "Seoul", ja: "ソウル特別市", zh: "首尔特别市" },
     foods: [
@@ -38,6 +41,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "부산",
+    slug: "busan",
     short: { ko: "부산", en: "Busan", ja: "釜山", zh: "釜山" },
     name: { ko: "부산광역시", en: "Busan", ja: "釜山広域市", zh: "釜山广域市" },
     foods: [
@@ -52,6 +56,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "대구",
+    slug: "daegu",
     short: { ko: "대구", en: "Daegu", ja: "大邱", zh: "大邱" },
     name: { ko: "대구광역시", en: "Daegu", ja: "大邱広域市", zh: "大邱广域市" },
     foods: [
@@ -66,6 +71,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "인천",
+    slug: "incheon",
     short: { ko: "인천", en: "Incheon", ja: "仁川", zh: "仁川" },
     name: { ko: "인천광역시", en: "Incheon", ja: "仁川広域市", zh: "仁川广域市" },
     foods: [
@@ -79,6 +85,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "광주",
+    slug: "gwangju",
     short: { ko: "광주", en: "Gwangju", ja: "光州", zh: "光州" },
     name: { ko: "광주광역시", en: "Gwangju", ja: "光州広域市", zh: "光州广域市" },
     foods: [
@@ -92,6 +99,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "대전",
+    slug: "daejeon",
     short: { ko: "대전", en: "Daejeon", ja: "大田", zh: "大田" },
     name: { ko: "대전광역시", en: "Daejeon", ja: "大田広域市", zh: "大田广域市" },
     foods: [
@@ -104,6 +112,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "울산",
+    slug: "ulsan",
     short: { ko: "울산", en: "Ulsan", ja: "蔚山", zh: "蔚山" },
     name: { ko: "울산광역시", en: "Ulsan", ja: "蔚山広域市", zh: "蔚山广域市" },
     foods: [
@@ -116,6 +125,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "세종",
+    slug: "sejong",
     short: { ko: "세종", en: "Sejong", ja: "世宗", zh: "世宗" },
     name: { ko: "세종특별자치시", en: "Sejong City", ja: "世宗特別自治市", zh: "世宗特别自治市" },
     foods: [
@@ -126,6 +136,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "경기",
+    slug: "gyeonggi",
     short: { ko: "경기", en: "Gyeonggi", ja: "京畿", zh: "京畿" },
     name: { ko: "경기도", en: "Gyeonggi Province", ja: "京畿道", zh: "京畿道" },
     foods: [
@@ -141,6 +152,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "강원",
+    slug: "gangwon",
     short: { ko: "강원", en: "Gangwon", ja: "江原", zh: "江原" },
     name: { ko: "강원특별자치도", en: "Gangwon Province", ja: "江原特別自治道", zh: "江原特别自治道" },
     foods: [
@@ -156,6 +168,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "충북",
+    slug: "chungbuk",
     short: { ko: "충북", en: "Chungbuk", ja: "忠北", zh: "忠北" },
     name: { ko: "충청북도", en: "North Chungcheong Province", ja: "忠清北道", zh: "忠清北道" },
     foods: [
@@ -168,6 +181,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "충남",
+    slug: "chungnam",
     short: { ko: "충남", en: "Chungnam", ja: "忠南", zh: "忠南" },
     name: { ko: "충청남도", en: "South Chungcheong Province", ja: "忠清南道", zh: "忠清南道" },
     foods: [
@@ -181,6 +195,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "전북",
+    slug: "jeonbuk",
     short: { ko: "전북", en: "Jeonbuk", ja: "全北", zh: "全北" },
     name: { ko: "전북특별자치도", en: "Jeonbuk Province", ja: "全北特別自治道", zh: "全北特别自治道" },
     foods: [
@@ -196,6 +211,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "전남",
+    slug: "jeonnam",
     short: { ko: "전남", en: "Jeonnam", ja: "全南", zh: "全南" },
     name: { ko: "전라남도", en: "South Jeolla Province", ja: "全羅南道", zh: "全罗南道" },
     foods: [
@@ -210,6 +226,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "경북",
+    slug: "gyeongbuk",
     short: { ko: "경북", en: "Gyeongbuk", ja: "慶北", zh: "庆北" },
     name: { ko: "경상북도", en: "North Gyeongsang Province", ja: "慶尚北道", zh: "庆尚北道" },
     foods: [
@@ -224,6 +241,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "경남",
+    slug: "gyeongnam",
     short: { ko: "경남", en: "Gyeongnam", ja: "慶南", zh: "庆南" },
     name: { ko: "경상남도", en: "South Gyeongsang Province", ja: "慶尚南道", zh: "庆尚南道" },
     foods: [
@@ -239,6 +257,7 @@ export const REGIONS: Region[] = [
   },
   {
     id: "제주",
+    slug: "jeju",
     short: { ko: "제주", en: "Jeju", ja: "済州", zh: "济州" },
     name: { ko: "제주특별자치도", en: "Jeju Island", ja: "済州特別自治道", zh: "济州特别自治道" },
     foods: [
@@ -282,6 +301,17 @@ export function findRegionFood(regionId: string, foodKo: string) {
   const region = REGIONS.find((r) => r.id === regionId);
   const food = region?.foods.find((f) => f.name.ko === foodKo);
   return region && food ? { region, food } : null;
+}
+
+/** 지역 소개 페이지 주소의 영문 이름으로 지역을 찾는다. */
+export function findRegionBySlug(slug: string) {
+  return REGIONS.find((r) => r.slug === slug) ?? null;
+}
+
+/** 지역 소개 페이지 주소. 지역 id(한국어)로 찾는다. */
+export function regionHref(regionId: string) {
+  const region = REGIONS.find((r) => r.id === regionId);
+  return region ? `/regions/${region.slug}` : "/regions";
 }
 
 /** 하루에 돌릴 수 있는 랜덤 맛 여행(도파민) 룰렛 횟수. 오늘의 도파민은 누가 돌려도 같은 결과라 세지 않는다. */

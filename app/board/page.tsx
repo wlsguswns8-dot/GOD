@@ -4,17 +4,20 @@ import Link from "next/link";
 import { foodInfo, regionLabel } from "../board";
 import { translate, type MessageKey } from "../i18n";
 import { getLang } from "../_lib/lang";
-import { formatDate, listPosts, type PostSummary } from "../_lib/board-data";
+import { boardIndexable, formatDate, listPosts, type PostSummary } from "../_lib/board-data";
 import { BoardShell } from "./BoardShell";
 import { Stars } from "./Stars";
 import { PopularPosts } from "./PopularPosts";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const lang = await getLang();
+export async function generateMetadata({ searchParams }: PageProps<"/board">): Promise<Metadata> {
+  const [lang, indexable, params] = await Promise.all([getLang(), boardIndexable(), searchParams]);
+  // 글이 적을 때와 검색 결과 화면은 검색엔진에 올리지 않는다. 링크는 계속 따라가게 둔다.
+  const isSearch = typeof params.q === "string" && params.q.trim() !== "";
   return {
     title: `${translate(lang, "board.title").replace(/^\S+\s/, "")} | ${translate(lang, "site.name")}`,
     description: translate(lang, "board.desc"),
     alternates: { canonical: "/board" },
+    robots: indexable && !isSearch ? undefined : { index: false, follow: true },
   };
 }
 

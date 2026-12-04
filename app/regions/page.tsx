@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { REGIONS } from "../regions";
 import { translate, type MessageKey } from "../i18n";
-import { mapSearchUrl } from "../format";
 import { getLang } from "../_lib/lang";
 import { BoardShell } from "../board/BoardShell";
 
@@ -10,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLang();
   return {
     title: `${translate(lang, "page.regions").replace(/^\S+\s/, "")} | ${translate(lang, "site.name")}`,
-    description: translate("ko", "page.regionsDesc", { n: REGIONS.length }),
+    description: translate("ko", "page.regionsDescLinked", { n: REGIONS.length }),
     alternates: { canonical: "/regions" },
   };
 }
@@ -23,27 +22,35 @@ export default async function RegionsPage() {
     <BoardShell back={{ href: "/", label: `← ${t("nav.home")}` }}>
       <h2 className="mt-3 font-display text-3xl">{t("page.regions")}</h2>
       <p className="mt-1 font-hand text-2xl leading-tight break-keep text-bulb">
-        {t("page.regionsDesc", { n: REGIONS.length })}
+        {t("page.regionsDescLinked", { n: REGIONS.length })}
       </p>
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {REGIONS.map((r) => (
           <li key={r.id} className="rounded-2xl bg-black/20 p-4 text-left">
-            <h3 className="font-display text-xl">📍 {r.name[lang]}</h3>
+            <h3 className="font-display text-xl">
+              <Link href={`/regions/${r.slug}`} className="underline-offset-4 hover:underline">
+                📍 {r.name[lang]}
+              </Link>
+            </h3>
             <ul className="mt-2 space-y-1 text-sm">
-              {r.foods.map((f) => (
+              {r.foods.map((f, i) => (
                 <li key={f.name.ko}>
-                  <a
-                    href={mapSearchUrl(`${r.id} ${f.name.ko}`, lang)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href={`/regions/${r.slug}#food-${i + 1}`}
                     className="break-keep underline-offset-4 hover:underline"
                   >
                     {f.emoji} {f.name[lang]}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
+            <Link
+              href={`/regions/${r.slug}`}
+              className="mt-3 inline-block text-sm font-semibold text-bulb underline-offset-4 hover:underline"
+            >
+              {t("page.regionReadMore")}
+            </Link>
           </li>
         ))}
       </ul>

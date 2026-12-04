@@ -80,6 +80,45 @@ export async function listPopularPosts(limit = 3) {
     limit ${limit}`;
 }
 
+/** 한 지역의 최근 인증 글. 지역 소개 페이지에 붙인다. */
+export async function listRegionPosts(region: string, limit = 6) {
+  const sql = await db();
+  return sql<PostSummary[]>`
+    select p.id, p.menu_name, p.region, p.store_name, p.rating, p.created_at, u.nickname,
+      coalesce(m.source = 'dopamine', false) as dopamine,
+      (select count(*)::int from post_likes l where l.post_id = p.id) as likes,
+      (select count(*)::int from post_comments c where c.post_id = p.id) as comments
+    from posts p
+      join users u on u.id = p.user_id
+      left join missions m on m.id = p.mission_id
+    where not p.hidden and p.region = ${region}
+    order by p.created_at desc, p.id desc
+    limit ${limit}`;
+}
+
+/**
+ * 인증 글이 이 수보다 적으면 게시판을 검색엔진에 올리지 않는다(noindex).
+ * 글이 몇 개 없는 게시판은 검색엔진이 '내용이 빈약한 페이지'로 보기 쉽다.
+ */
+export const BOARD_INDEX_MIN_POSTS = 10;
+
+/** 숨기지 않은 인증 글 수. 한 요청 안에서는 한 번만 센다. DB 를 못 읽으면 0. */
+export const countVisiblePosts = cache(async () => {
+  try {
+    const sql = await db();
+    const [row] = await sql<{ n: number }[]>`select count(*)::int as n from posts where not hidden`;
+    return row?.n ?? 0;
+  } catch (e) {
+    console.error("인증 글 수 세기 실패", e);
+    return 0;
+  }
+});
+
+/** 게시판을 검색엔진에 올려도 될 만큼 글이 모였는지 */
+export async function boardIndexable() {
+  return (await countVisiblePosts()) >= BOARD_INDEX_MIN_POSTS;
+}
+
 /** 지역 정복 도장판. 회원이 인증샷을 올린 지역들. */
 export async function listStampedRegions(userId: number) {
   const sql = await db();

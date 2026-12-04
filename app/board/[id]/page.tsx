@@ -5,7 +5,7 @@ import { mapSearchUrl } from "../../format";
 import { translate, type MessageKey } from "../../i18n";
 import { getLang } from "../../_lib/lang";
 import { getViewer, type Viewer } from "../../_lib/session";
-import { formatDate, getPost } from "../../_lib/board-data";
+import { boardIndexable, formatDate, getPost } from "../../_lib/board-data";
 import { BoardShell } from "../BoardShell";
 import { Stars } from "../Stars";
 import { CommentForm, DeleteCommentButton, DeletePostButton, LikeButton, ReportButton } from "./PostActions";
@@ -29,9 +29,12 @@ async function load(rawId: string) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/board/[id]">): Promise<Metadata> {
-  const [lang, data] = await Promise.all([getLang(), load((await params).id)]);
+  const [lang, data, indexable] = await Promise.all([getLang(), load((await params).id), boardIndexable()]);
   if (!data) return {};
   const { post } = data;
+  // 숨긴 글, 그리고 게시판 글이 아직 적을 때는 검색엔진에 올리지 않는다.
+  // 후기가 짧은 글(50자 미만)도 빈약한 페이지로 보이기 쉬워 올리지 않는다.
+  const noindex = post.hidden || !indexable || post.content.trim().length < 50;
   const food = foodInfo(post.menu_name, post.region).label[lang];
   const title = `${food} · ${post.store_name} | ${translate(lang, "site.name")}`;
   return {
@@ -39,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/board/[id]">): Pr
     description: post.content.slice(0, 120),
     alternates: { canonical: `/board/${post.id}` },
     openGraph: post.hidden ? undefined : { title, images: [`/board/photo/${post.id}`] },
-    robots: post.hidden ? { index: false } : undefined,
+    robots: noindex ? { index: false, follow: true } : undefined,
   };
 }
 

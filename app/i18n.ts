@@ -355,6 +355,7 @@ const MESSAGES = {
     ja: "{region}の{food}のお店を探す",
     zh: "查找{region}的{food}餐厅",
   },
+  "dop.aboutFood": { ko: "어떤 음식인지 알아보기", en: "What is this dish?", ja: "どんな料理か見る", zh: "了解这道菜" },
   "dop.picking": { ko: "음식 고르는 중... 🥁", en: "Picking your food... 🥁", ja: "料理を選んでいます... 🥁", zh: "正在挑选美食... 🥁" },
   "dop.toProof": {
     ko: "📸 먹고 인증샷 찍으러 가기",
@@ -795,7 +796,6 @@ const MESSAGES = {
   "who.manPays": { ko: "오늘은 남자가 쏜다! 🎉", en: "He's paying tonight! 🎉", ja: "今日は男性のおごり！🎉", zh: "今天男生请客！🎉" },
   "who.womanPays": { ko: "오늘은 여자가 쏜다! 🎉", en: "She's paying tonight! 🎉", ja: "今日は女性のおごり！🎉", zh: "今天女生请客！🎉" },
   "who.dutchPays": { ko: "사이좋게 더치페이! 🤝", en: "Split it fair and square! 🤝", ja: "仲良く割り勘！🤝", zh: "和和气气AA制！🤝" },
-  "foot.class": { ko: "2026 웹페이지 만들기 수업", en: "2026 Web Page Making Class", ja: "2026 ウェブページ制作の授業", zh: "2026 网页制作课" },
 
   /* 누구나 볼 수 있는 읽을거리 페이지 */
   "page.guide": { ko: "📖 음식 가이드", en: "📖 Food guides", ja: "📖 フードガイド", zh: "📖 美食指南" },
@@ -813,11 +813,24 @@ const MESSAGES = {
     zh: "按类别整理了轮盘里的全部{n}道菜。价格为人均预估金额。",
   },
   "page.regions": { ko: "🗺️ 지역 대표 음식", en: "🗺️ Regional foods", ja: "🗺️ 地域の名物料理", zh: "🗺️ 地区代表美食" },
-  "page.regionsDesc": {
-    ko: "도파민 모드에 나오는 전국 {n}개 시·도의 대표 음식이에요. 이름을 누르면 지도에서 가게를 찾아요.",
-    en: "Signature foods of Korea's {n} regions used in Dopamine mode. Tap a name to search the map.",
-    ja: "ドーパミンモードに登場する全国{n}地域の名物料理です。名前を押すと地図で探せます。",
-    zh: "多巴胺模式中韩国{n}个市·道的代表美食。点击名称即可在地图上查找店铺。",
+  "page.regionsDescLinked": {
+    ko: "도파민 모드에 나오는 전국 {n}개 시·도의 대표 음식이에요. 지역 이름을 누르면 음식마다 어떤 맛인지, 어떻게 먹는지 소개한 글을 볼 수 있어요.",
+    en: "Signature foods of Korea's {n} regions used in Dopamine mode. Tap a region for a guide to each dish (in Korean).",
+    ja: "ドーパミンモードに登場する全国{n}地域の名物料理です。地域名を押すと料理ごとの紹介記事（韓国語）を読めます。",
+    zh: "多巴胺模式中韩国{n}个市·道的代表美食。点击地区名称可查看每道菜的介绍（韩文）。",
+  },
+  "page.regionReadMore": { ko: "음식 이야기 읽기 →", en: "Read the food guide →", ja: "料理の紹介を読む →", zh: "阅读美食介绍 →" },
+  "page.allRegions": { ko: "← 전체 지역", en: "← All regions", ja: "← 全地域", zh: "← 全部地区" },
+  "page.regionFoods": { ko: "대표 음식", en: "Signature foods", ja: "名物料理", zh: "代表美食" },
+  "page.regionTips": { ko: "여행 팁", en: "Travel tips", ja: "旅のヒント", zh: "旅行小贴士" },
+  "page.findOnMap": { ko: "지도에서 가게 찾기 ↗", en: "Find on the map ↗", ja: "地図で探す ↗", zh: "在地图上查找 ↗" },
+  "page.regionPosts": { ko: "이 지역 인증글", en: "Photo posts from here", ja: "この地域の投稿", zh: "该地区的打卡" },
+  "page.otherRegions": { ko: "다른 지역", en: "Other regions", ja: "ほかの地域", zh: "其他地区" },
+  "page.regionNote": {
+    ko: "맛과 차림은 가게마다 다를 수 있어요. 가기 전에 영업시간과 가격을 확인해 보세요.",
+    en: "Taste and serving style vary by restaurant. Check opening hours and prices before you go.",
+    ja: "味や出し方は店によって異なります。行く前に営業時間と価格を確認してください。",
+    zh: "口味和做法因店而异。出发前请确认营业时间和价格。",
   },
   "page.about": { ko: "사이트 소개", en: "About", ja: "サイト紹介", zh: "网站介绍" },
   "page.contact": { ko: "문의하기", en: "Contact", ja: "お問い合わせ", zh: "联系我们" },

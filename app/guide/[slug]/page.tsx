@@ -22,7 +22,13 @@ export async function generateMetadata({ params }: PageProps<"/guide/[slug]">): 
     title: `${guide.title} | ${SITE_NAME}`,
     description: guide.description,
     alternates: { canonical: `/guide/${guide.slug}` },
-    openGraph: { type: "article", title: guide.title, description: guide.description, publishedTime: guide.date },
+    openGraph: {
+      type: "article",
+      title: guide.title,
+      description: guide.description,
+      publishedTime: guide.date,
+      modifiedTime: guide.updated ?? guide.date,
+    },
   };
 }
 
@@ -44,7 +50,14 @@ export default async function GuidePage({ params }: PageProps<"/guide/[slug]">) 
         </p>
         <h2 className="mt-2 font-display text-3xl leading-tight break-keep">{guide.title}</h2>
         <p className="mt-2 text-xs text-chalk/55">
-          <time dateTime={guide.date}>{guide.date}</time> · {OWNER}
+          <time dateTime={guide.date}>{guide.date}</time>
+          {guide.updated && guide.updated !== guide.date && (
+            <>
+              {" "}
+              (수정 <time dateTime={guide.updated}>{guide.updated}</time>)
+            </>
+          )}{" "}
+          · {OWNER}
         </p>
         {koOnly && (
           <p lang={lang} className="mt-2 text-xs text-chalk/55">

@@ -333,6 +333,12 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                 >
                   {t("dop.find", { region: pick.region.short[lang], food: pick.food.name[lang] })}
                 </a>
+                <Link
+                  href={`/regions/${pick.region.slug}#food-${pick.region.foods.findIndex((f) => f.name.ko === pick.food.name.ko) + 1}`}
+                  className="mt-1 block text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
+                >
+                  {t("dop.aboutFood")}
+                </Link>
                 <ShareButtons
                   query={{ r: pick.region.id, f: pick.food.name.ko, ...(pick.daily ? { d: "1" } : {}) }}
                   emoji={pick.food.emoji}

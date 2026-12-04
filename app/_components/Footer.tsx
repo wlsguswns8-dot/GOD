@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLang } from "./LangProvider";
 import { OWNER, OWNER_EMAIL as EMAIL } from "../owner";
 
-/** 수업에서 서로 링크를 걸어 주는 사이트들 */
+/** 서로 링크를 걸어 주는 사이트들 */
 const FAMILY_SITES = [
   { name: "원클릭에이아이", url: "https://oneclickai.co.kr" },
   { name: "우리 강아지 행복하개", url: "https://www.1q2w3e4r5t.com" },
@@ -64,7 +64,6 @@ export function Footer() {
       </nav>
 
       <p className="mt-3 break-keep opacity-80">{t("foot.note")}</p>
-      <p className="mt-1 opacity-80">{t("foot.class")}</p>
       <p className="mt-1 opacity-80">
         © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {OWNER}. All rights reserved.
       </p>
