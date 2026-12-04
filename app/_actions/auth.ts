@@ -29,9 +29,20 @@ const RESET_MINUTES = 30;
 /** 한 회원에게 하루에 보낼 수 있는 재설정 메일 수 */
 const RESET_DAILY_LIMIT = 5;
 
-// 관리자 비밀번호 해시는 환경변수 ADMIN_PASSWORD_HASH 에만 둔다. 저장소가 공개라 코드에는 넣지 않는다.
-// 값이 없으면 관리자 로그인을 막는다. 해시는 `npm run hash-password` 로 만든다.
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH ?? "";
+// 관리자 비밀번호 해시. 환경변수 ADMIN_PASSWORD_HASH 와 아래 값 중 하나만 맞으면 들어갈 수 있다.
+// 아래 값은 무작위 16자 비밀번호의 해시라 저장소에 공개돼도 원래 비밀번호를 알아낼 수 없다.
+// Vercel 환경변수를 새 값으로 바꾸면 아래 값은 지워도 된다. 해시는 `npm run hash-password` 로 만든다.
+const ADMIN_PASSWORD_HASHES = [
+  process.env.ADMIN_PASSWORD_HASH ?? "",
+  "scrypt$5c260f1e91b6d2e673be08d0941cdbc8$505fca2346cd1aa808acade30b3ec17e82606297187771dfa303c8fc86b5f40560be03de6aa1ea6db7d258c0a61e45b394ff367ab7908f684db4c1b010d7bb16",
+].filter((h) => h.startsWith("scrypt$"));
+
+async function isAdminPassword(password: string) {
+  for (const hash of ADMIN_PASSWORD_HASHES) {
+    if (await verifyPassword(password, hash)) return true;
+  }
+  return false;
+}
 
 // 안내 문구는 사용자가 고른 언어로 돌려준다.
 async function fail(key: MessageKey): Promise<ActionResult> {
@@ -133,7 +144,7 @@ export async function adminLogin(formData: FormData): Promise<ActionResult> {
   const username = field(formData, "username").trim();
   const password = field(formData, "password");
 
-  if (!ADMIN_PASSWORD_HASH.startsWith("scrypt$")) {
+  if (ADMIN_PASSWORD_HASHES.length === 0) {
     console.error("ADMIN_PASSWORD_HASH 환경변수가 없거나 형식이 틀려서 관리자 로그인을 막았습니다.");
     return fail("err.adminNotSet");
   }
@@ -143,7 +154,7 @@ export async function adminLogin(formData: FormData): Promise<ActionResult> {
     // 관리자는 아이디와 상관없이 하나의 계정으로 센다.
     const ip = await clientIp();
     if (await isLocked(sql, ADMIN_USERNAME, ip)) return fail("err.tooManyLogins");
-    if (username !== ADMIN_USERNAME || !(await verifyPassword(password, ADMIN_PASSWORD_HASH))) {
+    if (username !== ADMIN_USERNAME || !(await isAdminPassword(password))) {
       await recordFailure(sql, ADMIN_USERNAME, ip);
       return fail("err.adminLogin");
     }
