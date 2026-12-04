@@ -9,6 +9,7 @@ import { BoardShell } from "../board/BoardShell";
 import { AdminLogin } from "./AdminLogin";
 import { DeleteUserButton } from "./DeleteUserButton";
 import { PostButtons } from "./PostButtons";
+import { InquiryAnswer } from "./InquiryAnswer";
 import { foodInfo, regionLabel } from "../board";
 
 export const metadata: Metadata = {
@@ -58,6 +59,8 @@ type InquiryRow = {
   message: string;
   lang: string;
   username: string | null;
+  answer: string | null;
+  answered_at: Date | null;
 };
 type PostRow = {
   id: number;
@@ -119,9 +122,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       ) as today_logins`;
 
   const inquiries = await sql<InquiryRow[]>`
-    select i.id, i.created_at, i.name, i.contact, i.message, i.lang, u.username
+    select i.id, i.created_at, i.name, i.contact, i.message, i.lang, u.username, i.answer, i.answered_at
     from inquiries i left join users u on u.id = i.user_id
-    order by i.created_at desc limit ${INQUIRY_LIMIT}`;
+    order by (i.answer is null) desc, i.created_at desc limit ${INQUIRY_LIMIT}`;
+  // 답을 기다리는 문의 수. 목록 상한과 상관없이 전부 센다.
+  const [{ waiting }] = await sql<{ waiting: number }[]>`
+    select count(*)::int as waiting from inquiries where answer is null`;
 
   // 숨긴 글과 신고가 많은 글을 먼저 보여준다.
   const posts = await sql<PostRow[]>`
@@ -157,17 +163,51 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           </form>
         </header>
 
-        <section className="grid grid-cols-3 gap-3 text-center">
+        <section className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
           {[
             ["회원 수", `${users.length}명`],
             ["전체 룰렛", `${won(totals.rolls)}회`],
             ["오늘 로그인", `${totals.today_logins}회`],
+            ["답변 기다리는 문의", `${waiting}건`],
           ].map(([label, value]) => (
             <div key={label} className={card}>
               <p className="text-xs text-zinc-500">{label}</p>
               <p className="mt-1 text-xl font-bold">{value}</p>
             </div>
           ))}
+        </section>
+
+        <section id="inquiries" className={card}>
+          <h2 className="text-lg font-bold">💬 문의</h2>
+          <p className="mt-1 text-xs text-zinc-500">
+            답을 기다리는 문의 먼저, 최근 {INQUIRY_LIMIT}건. 답을 저장하면 손님이 사이트의 💬 문의 창에서 볼 수 있고, 이메일을
+            남긴 손님에게는 메일로도 보내요.
+          </p>
+          <div className="mt-3 grid gap-3">
+            {inquiries.length === 0 && <p className="py-10 text-center text-sm text-zinc-500">아직 받은 문의가 없어요.</p>}
+            {inquiries.map((q) => (
+              <article
+                key={q.id}
+                className={`rounded-2xl border p-4 text-sm ${q.answer ? "border-zinc-100" : "border-amber-300 bg-amber-50/50"}`}
+              >
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+                  <span className="font-semibold text-zinc-900">#{q.id}</span>
+                  <span>{formatTime(q.created_at)}</span>
+                  <span className="font-semibold text-zinc-900">{q.name}</span>
+                  <span>{q.username ? `회원 ${q.username}` : "비회원"}</span>
+                  {q.contact && <span>{q.contact}</span>}
+                  <span className="rounded bg-zinc-100 px-1.5">{q.lang}</span>
+                  <span className={q.answer ? "text-emerald-600" : "font-semibold text-amber-700"}>
+                    {q.answer ? `답변함 ${formatTime(q.answered_at)}` : "답변 기다림"}
+                  </span>
+                </p>
+                <p className="mt-2 whitespace-pre-wrap break-words">{q.message}</p>
+                <div className="mt-3">
+                  <InquiryAnswer id={q.id} answer={q.answer} />
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className={card}>
@@ -324,47 +364,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <td className={td}>{formatTime(p.created_at)}</td>
                     <td className={`${td} text-right`}>
                       <PostButtons id={p.id} hidden={p.hidden} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className={card}>
-          <h2 className="text-lg font-bold">💬 AI 상담원 문의</h2>
-          <p className="mt-1 text-xs text-zinc-500">최근 {INQUIRY_LIMIT}건</p>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-zinc-100">
-                <tr>
-                  <th className={th}>번호</th>
-                  <th className={th}>시간</th>
-                  <th className={th}>이름</th>
-                  <th className={th}>연락처</th>
-                  <th className={th}>회원</th>
-                  <th className={th}>내용</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inquiries.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-10 text-center text-zinc-500">
-                      아직 받은 문의가 없어요.
-                    </td>
-                  </tr>
-                )}
-                {inquiries.map((q) => (
-                  <tr key={q.id} className="border-b border-zinc-50 align-top">
-                    <td className={td}>#{q.id}</td>
-                    <td className={td}>{formatTime(q.created_at)}</td>
-                    <td className={`${td} font-semibold`}>{q.name}</td>
-                    <td className={td}>{q.contact}</td>
-                    <td className={td}>{q.username ?? "비회원"}</td>
-                    <td className="min-w-64 px-3 py-2.5 whitespace-pre-wrap">
-                      <span className="mr-1 rounded bg-zinc-100 px-1.5 text-xs text-zinc-500">{q.lang}</span>
-                      {q.message}
                     </td>
                   </tr>
                 ))}

@@ -46,7 +46,7 @@
 
 ### 그 밖에
 - 한국어·영어·일본어·중국어 화면. 외국어 화면에서도 식당에서 보여줄 수 있게 한국어 메뉴 이름을 같이 보여줍니다.
-- AI 상담원 채팅: 사이트 사용법을 물어보거나 문의를 남길 수 있습니다.
+- 문의하기: 💬 버튼으로 문의를 남기면 운영자가 관리자 페이지에서 답하고, 손님은 같은 창에서 답을 봅니다. 이메일을 적으면 답이 메일로도 갑니다.
 - 음식 가이드, 메뉴 도감, 지역 대표 음식 페이지와 RSS 구독.
 - 이메일로 비밀번호 찾기.
 
@@ -57,7 +57,6 @@
 | 화면 | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
 | 데이터 | PostgreSQL (Neon) |
 | 배포 | Vercel |
-| AI 상담원 | Claude API |
 | 메일 | Resend |
 | 분석 | Google 태그 관리자, Google 애널리틱스 |
 
@@ -73,7 +72,6 @@ npm run dev
 | 이름 | 용도 |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL 주소. 표는 처음 접속할 때 자동으로 만들어집니다. |
-| `ANTHROPIC_API_KEY` | AI 상담원 |
-| `RESEND_API_KEY`, `MAIL_FROM` | 비밀번호 찾기 메일 |
+| `RESEND_API_KEY`, `MAIL_FROM` | 비밀번호 찾기 메일, 문의 답변 메일 |
 | `NEXT_PUBLIC_SITE_URL` | 사이트 주소 (공유 링크, 메일 링크) |
 | `ADMIN_PASSWORD_HASH` | 관리자 비밀번호 해시. `npm run hash-password`로 만듭니다. 없으면 관리자 로그인이 막힙니다. |

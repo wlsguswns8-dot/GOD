@@ -74,7 +74,7 @@ function ensureSchema(sql: Sql) {
     await sql`create index if not exists login_failures_key_at on login_failures (key, at)`;
     // 인증샷 보너스 룰렛 횟수. 날짜가 바뀌어도 남는다.
     await sql`alter table wallets add column if not exists bonus integer not null default 0`;
-    // AI 상담원이 받은 문의
+    // 손님이 남긴 문의. contact 는 답변을 메일로도 받고 싶을 때 적는 이메일이고, 비어 있을 수 있다.
     await sql`
       create table if not exists inquiries (
         id serial primary key,
@@ -85,14 +85,11 @@ function ensureSchema(sql: Sql) {
         lang text not null,
         created_at timestamptz not null default now()
       )`;
-    // AI 상담원 하루 사용 횟수. 손님 키는 회원이면 user:아이디, 아니면 ip:주소
-    await sql`
-      create table if not exists chat_usage (
-        guest_key text not null,
-        day date not null,
-        count integer not null default 0,
-        primary key (guest_key, day)
-      )`;
+    // 운영자 답변과, 비회원이 자기 문의를 다시 찾을 때 쓰는 토큰의 해시
+    await sql`alter table inquiries add column if not exists answer text`;
+    await sql`alter table inquiries add column if not exists answered_at timestamptz`;
+    await sql`alter table inquiries add column if not exists token_hash text`;
+    await sql`create index if not exists inquiries_token on inquiries (token_hash)`;
 
     // 비밀번호 찾기용 이메일. 예전 회원은 비어 있을 수 있다.
     await sql`alter table users add column if not exists email text`;
