@@ -363,3 +363,10 @@ export function nearbyRegions(pos: [number, number], radius: Radius): Region[] {
   const sorted = REGIONS.map((r) => ({ r, d: distanceKm(pos, REGION_POS[r.id]) })).sort((x, y) => x.d - y.d);
   return sorted.filter((x, i) => x.d <= radius || i < NEAR_MIN).map((x) => x.r);
 }
+
+/** 두 시·도 대표 지점 사이의 직선거리(km). 모르는 지역이면 null. 여행 교통비를 어림잡는 데 쓴다. */
+export function regionDistanceKm(a: string, b: string) {
+  const pa = REGION_POS[a];
+  const pb = REGION_POS[b];
+  return pa && pb ? distanceKm(pa, pb) : null;
+}

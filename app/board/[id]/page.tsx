@@ -90,7 +90,7 @@ export default async function PostPage({ params }: PageProps<"/board/[id]">) {
             <p className="mt-1 text-sm text-chalk/80">
               📍 {regionLabel(post.region, lang)} · <span className="font-semibold">{post.store_name}</span>
             </p>
-            <Stars value={post.rating} label={t("board.rating", { n: post.rating })} className="mt-1 text-xl" />
+            <Stars value={post.rating} label={t("board.rating", { n: post.rating })} caption={t("board.ratingBy")} className="mt-1 text-xl" />
           </div>
           <div className="text-right text-xs text-chalk/60">
             <p className="font-semibold text-chalk/85">{post.nickname}</p>

@@ -718,6 +718,7 @@ const MESSAGES = {
   "board.likes": { ko: "좋아요 {n}개", en: "{n} likes", ja: "いいね{n}件", zh: "{n}个赞" },
   "board.comments": { ko: "댓글 {n}개", en: "{n} comments", ja: "コメント{n}件", zh: "{n}条评论" },
   "board.rating": { ko: "별점 {n}점", en: "Rated {n} of 5", ja: "評価{n}点", zh: "评分{n}分" },
+  "board.ratingBy": { ko: "작성자 별점", en: "Poster's rating", ja: "投稿者の評価", zh: "发帖人评分" },
   "board.dopamine": { ko: "🔥 도파민", en: "🔥 Dopamine", ja: "🔥 ドーパミン", zh: "🔥 多巴胺" },
   "board.photoAlt": { ko: "{food} 인증샷", en: "Photo of {food}", ja: "{food}の写真", zh: "{food}打卡照" },
   "board.map": {

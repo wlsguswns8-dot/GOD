@@ -119,7 +119,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
                     <p className="truncate text-xs text-chalk/75">
                       📍 {regionLabel(p.region, lang)} · {p.store_name}
                     </p>
-                    <Stars value={p.rating} label={t("board.rating", { n: p.rating })} className="mt-1 text-sm" />
+                    <Stars value={p.rating} label={t("board.rating", { n: p.rating })} caption={t("board.ratingBy")} className="mt-1 text-sm" />
                     <div className="mt-1 flex items-center justify-between gap-1 text-[11px] text-chalk/60">
                       <span className="truncate">{p.nickname}</span>
                       <time dateTime={p.created_at.toISOString()} className="shrink-0">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Lang } from "../i18n";
-import { mapSearchUrl, priceText } from "../format";
+import { mapSearchUrl } from "../format";
 import {
   addDays,
   clock,
@@ -8,22 +8,19 @@ import {
   describeSlot,
   encodePlan,
   findRegion,
-  groupTotal,
   nightsLabel,
-  planCost,
   slotTimes,
   type Plan,
 } from "../trip";
 import { KIND_LABEL, peopleText, tx } from "../trip-text";
 import { SlotVote, TripVotes } from "./TripVotes";
 import { PlanMap } from "./PlanMap";
+import { CostSummary } from "./CostSummary";
 
 /** 읽기 전용 일정표. 공유 링크 화면과 여행 룰렛 게시판 글에서 함께 쓴다. */
 export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lang; heading?: "h2" | "h3" }) {
   const times = slotTimes(plan.slots);
   const region = findRegion(plan.region);
-  const perPerson = planCost(plan);
-  const group = groupTotal(plan, perPerson);
   const Title = heading;
   const code = encodePlan(plan);
 
@@ -35,6 +32,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
       <p className="mt-1 text-sm text-chalk/70">
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} · {peopleText(plan, lang)}
       </p>
+      <CostSummary plan={plan} lang={lang} />
 
       <TripVotes code={code}>
       {Array.from({ length: plan.nights + 1 }, (_, day) => {
@@ -77,13 +75,6 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
       </TripVotes>
       <PlanMap code={code} />
 
-      <p className="mt-5 font-semibold">
-        {tx(lang, "cost")}: <span className="font-display text-2xl text-bulb">{priceText(perPerson, lang)}</span>
-      </p>
-      {group.people > 1 && (plan.kids || plan.party === "two" || plan.party === "small") && (
-        <p className="text-sm text-chalk/75">{tx(lang, "costTotal", { n: group.people, sum: priceText(group.total, lang) })}</p>
-      )}
-      <p className="text-xs text-chalk/55">{tx(lang, "costNote")}</p>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link

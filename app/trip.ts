@@ -1,6 +1,6 @@
 import type { L10n, Lang } from "./i18n";
 import { MENUS, type Category } from "./menus";
-import { REGIONS, type Region } from "./regions";
+import { REGIONS, regionDistanceKm, type Region } from "./regions";
 import { NO_AVOID, withoutAvoided, type Avoid } from "./food-filter";
 
 /*
@@ -248,10 +248,17 @@ export type Plan = {
   adults: number;
   /** 아이마다 나이(만). 아이와 함께일 때 쓴다. */
   kidAges: number[];
+  /** 출발하는 시·도. 고르면 왕복 교통비를 어림잡아 넣는다. */
+  from: string | null;
+  /** 이동 수단 */
+  move: Move;
   slots: Slot[];
 };
 
 export type PlanSettings = Omit<Plan, "region" | "slots">;
+
+export type Move = "car" | "transit";
+export const MOVES: Move[] = ["car", "transit"];
 
 export const MIN_OPTIONS = [30, 60, 90, 120, 180, 240] as const;
 /** 장소 사이 이동 시간. 실제 거리는 아직 계산하지 않아서 한 번에 이만큼 잡는다. */
@@ -550,6 +557,8 @@ export function packPlan(plan: Plan) {
     k: plan.kids ? 1 : 0,
     ad: plan.adults,
     ka: plan.kids ? plan.kidAges : [],
+    o: plan.from ?? "",
+    v: plan.move,
     x: plan.slots.map((s) => [s.day, KIND_CODE[s.kind], s.pick, s.min]),
   };
 }
@@ -561,7 +570,7 @@ function oneOf<T extends string>(v: unknown, list: readonly T[]): T | null {
 /** 공유 주소나 DB 에서 온 값을 검사해서 일정으로 되돌린다. 누구나 주소를 고칠 수 있으므로 하나도 믿지 않는다. */
 export function unpackPlan(raw: unknown): Plan | null {
   if (!raw || typeof raw !== "object") return null;
-  const { r, d, n, p, b, y, f, a, k, ad, ka, x } = raw as Record<string, unknown>;
+  const { r, d, n, p, b, y, f, a, k, ad, ka, o, v, x } = raw as Record<string, unknown>;
   const region = findRegion(typeof r === "string" ? r : "");
   const start = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
   const nights = typeof n === "number" && (NIGHTS as readonly number[]).includes(n) ? n : null;
@@ -581,7 +590,10 @@ export function unpackPlan(raw: unknown): Plan | null {
     : [];
   if (!region || !start || nights === null || !party || !budget || !style || !food || !Array.isArray(x)) return null;
 
-  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, slots: [] };
+  // 출발지와 이동 수단도 나중에 생겼다. 없으면 교통비를 빼고 자동차로 본다.
+  const from = typeof o === "string" ? (findRegion(o)?.id ?? null) : null;
+  const move = oneOf(v, MOVES) ?? "car";
+  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, from, move, slots: [] };
   for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
     if (!Array.isArray(item)) return null;
     const [day, code, pick, min] = item as unknown[];
@@ -632,4 +644,114 @@ export function settingsOf(plan: Plan): PlanSettings {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 조건만 남기려고 지역과 칸을 뺀다
   const { region, slots, ...settings } = plan;
   return settings;
+}
+
+/* ───── 교통비와 비용 나눠 보기 ───── */
+
+/** 자동차 1km 비용(원): 기름값 약 130원 + 고속도로 통행료 약 70원 */
+const CAR_WON_PER_KM = 200;
+/** 기차·고속버스 1인 1km 요금(원). KTX 는 더 비싸고 버스는 더 싸서 중간으로 잡는다. */
+const TRANSIT_WON_PER_KM = 120;
+/** 도착한 뒤 하루 동안 돌아다니는 데 드는 값: 차는 약 40km, 대중교통·택시는 1인 1만 원 */
+const LOCAL_CAR_KM_PER_DAY = 40;
+const LOCAL_TRANSIT_PER_DAY = 10000;
+/** 제주 왕복 항공(1인)과 렌터카(하루 1대) */
+const JEJU_FLIGHT = 100000;
+const JEJU_RENTAL_PER_DAY = 60000;
+/** 차 한 대에 타는 사람 수 */
+const CAR_SEATS = 4;
+
+export type TransportCost = {
+  /** 출발지에서 여행지까지 길 거리(km, 편도). 같은 지역이면 0 */
+  km: number;
+  /** 제주처럼 비행기를 타야 하는지 */
+  flight: boolean;
+  /** 일행 전체 왕복 교통비 */
+  total: number;
+  /** 어른 1명 몫 */
+  perAdult: number;
+};
+
+function peopleCount(plan: Plan) {
+  return plan.kids ? plan.adults + plan.kidAges.length : partyN(plan.party);
+}
+
+/** 요금을 나눌 몫. 아이는 나이에 따라 0~1명으로 센다. */
+function fareShares(plan: Plan) {
+  return plan.kids ? plan.adults + plan.kidAges.reduce((sum, age) => sum + kidShare(age), 0) : partyN(plan.party);
+}
+
+/** 왕복 교통비를 거리로 어림잡는다. 출발지를 안 골랐으면 null */
+export function transportCost(plan: Plan): TransportCost | null {
+  if (!plan.from) return null;
+  const straight = regionDistanceKm(plan.from, plan.region);
+  if (straight === null) return null;
+  const days = plan.nights + 1;
+  const people = Math.max(1, peopleCount(plan));
+  const shares = Math.max(1, fareShares(plan));
+  const cars = Math.ceil(people / CAR_SEATS);
+  // 길은 곧지 않아서 직선거리에 1.3 을 곱한다. 같은 지역이면 오가는 거리는 없다.
+  const km = plan.from === plan.region ? 0 : Math.round(straight * 1.3);
+  const flight = plan.from !== plan.region && (plan.from === "제주" || plan.region === "제주");
+
+  let total: number;
+  if (flight) {
+    // 비행기 값에, 차로 가면 도착해서 렌터카를 빌리는 값을 더한다.
+    total =
+      JEJU_FLIGHT * shares +
+      (plan.move === "car"
+        ? cars * (JEJU_RENTAL_PER_DAY * days + LOCAL_CAR_KM_PER_DAY * days * CAR_WON_PER_KM)
+        : LOCAL_TRANSIT_PER_DAY * days * shares);
+  } else if (plan.move === "car") {
+    total = cars * (km * 2 + LOCAL_CAR_KM_PER_DAY * days) * CAR_WON_PER_KM;
+  } else {
+    total = (km * 2 * TRANSIT_WON_PER_KM + LOCAL_TRANSIT_PER_DAY * days) * shares;
+  }
+  total = Math.round(total / 1000) * 1000;
+  return { km, flight, total, perAdult: Math.round(total / shares / 100) * 100 };
+}
+
+export type CostBreakdown = {
+  /** 1인(어른) 몫. 교통비는 빠져 있다. */
+  stay: number;
+  food: number;
+  fun: number;
+  /** 일행 전체 */
+  people: number;
+  stayTotal: number;
+  foodTotal: number;
+  funTotal: number;
+  transport: TransportCost | null;
+  total: number;
+  perAdult: number;
+};
+
+/** 숙박·식비·즐길 거리(관광·카페)·교통비를 나눠서 일행 전체와 1인 몫을 센다. */
+export function costBreakdown(plan: Plan): CostBreakdown {
+  let stay = 0;
+  let food = 0;
+  let fun = 0;
+  for (const s of plan.slots) {
+    const cost = describeSlot(plan, s, "ko")?.cost ?? 0;
+    if (s.kind === "stay") stay += cost;
+    else if (s.kind === "meal") food += cost;
+    else fun += cost;
+  }
+  const g = (perPerson: number) => groupTotal(plan, perPerson).total;
+  const transport = transportCost(plan);
+  const stayTotal = g(stay);
+  const foodTotal = g(food);
+  const funTotal = g(fun);
+  return {
+    stay,
+    food,
+    fun,
+    people: groupTotal(plan, 0).people,
+    stayTotal,
+    foodTotal,
+    funTotal,
+    transport,
+    total: stayTotal + foodTotal + funTotal + (transport?.total ?? 0),
+    perAdult: stay + food + fun + (transport?.perAdult ?? 0),
+  };
 }

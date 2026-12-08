@@ -13,6 +13,7 @@ import {
   FOOD_PREFS,
   MIN_OPTIONS,
   NIGHTS,
+  MOVES,
   PARTIES,
   activityPool,
   addDays,
@@ -26,11 +27,9 @@ import {
   foodPool,
   newSlotId,
   nightsLabel,
-  planCost,
   planTitle,
   rollPick,
   partyFromCount,
-  groupTotal,
   MAX_KID_AGE,
   MAX_PEOPLE,
   settingsOf,
@@ -50,6 +49,7 @@ import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
 import { AvoidPanel, useAvoid } from "../_components/AvoidFoods";
 import { PlanMap } from "./PlanMap";
+import { CostSummary } from "./CostSummary";
 
 type Stage = "setup" | "region" | "sight" | "stay" | "food" | "plan";
 /** 룰렛 한 칸. key 는 고른 뒤 일정에 넣을 값이다. */
@@ -98,7 +98,7 @@ export function TripPlanner({
   const [settings, setSettings] = useState<PlanSettings>(() =>
     startPlan
       ? settingsOf(startPlan)
-      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false, adults: 2, kidAges: [] },
+      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false, adults: 2, kidAges: [], from: null, move: "car" },
   );
   const [stage, setStage] = useState<Stage>(startPlan ? "plan" : "setup");
   const [plan, setPlan] = useState<Plan | null>(startPlan);
@@ -536,6 +536,35 @@ export function TripPlanner({
             ))}
           </div>
         </div>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <label className="block">
+            <span className={label}>{t("from")}</span>
+            <select
+              value={settings.from ?? ""}
+              onChange={(e) => set("from", e.target.value || null)}
+              className="h-11 rounded-xl bg-chalk px-3 text-night outline-none focus:ring-2 focus:ring-bulb"
+            >
+              <option value="">{t("fromNone")}</option>
+              {REGIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.short[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {settings.from && (
+            <div>
+              <span className={label}>{t("move")}</span>
+              <div className="flex flex-wrap gap-2">
+                {MOVES.map((m) => (
+                  <button key={m} type="button" onClick={() => set("move", m)} className={chip(settings.move === m)}>
+                    {t(m === "car" ? "moveCar" : "moveTransit")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div>
           <span className={label}>{t("food")}</span>
           <div className="flex flex-wrap gap-2">
@@ -624,8 +653,6 @@ export function TripPlanner({
 
   if (!plan) return null;
   const times = slotTimes(plan.slots);
-  const perPerson = planCost(plan);
-  const group = groupTotal(plan, perPerson);
   const regionInfo = findRegion(plan.region);
 
   return (
@@ -637,6 +664,7 @@ export function TripPlanner({
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} ·{" "}
         {peopleText(plan, lang)}
       </p>
+      <CostSummary plan={plan} lang={lang} />
       <p className="mt-2 text-xs text-chalk/55">{t("mapHint")}</p>
 
       {Array.from({ length: plan.nights + 1 }, (_, day) => {
@@ -733,17 +761,6 @@ export function TripPlanner({
       })}
 
       <PlanMap code={encodePlan(plan)} />
-
-      <section className="mt-5 rounded-2xl border-2 border-dashed border-bulb/50 px-4 py-3">
-        <p className="font-semibold">
-          {t("cost")}: <span className="font-display text-2xl text-bulb">{priceText(perPerson, lang)}</span>
-        </p>
-        {group.people > 1 && (plan.kids || plan.party === "two" || plan.party === "small") && (
-          <p className="text-sm text-chalk/75">{t("costTotal", { n: group.people, sum: priceText(group.total, lang) })}</p>
-        )}
-        {plan.kids && <p className="text-xs text-chalk/55">{t("kidCostNote")}</p>}
-        <p className="mt-1 text-xs text-chalk/55">{t("costNote")}</p>
-      </section>
 
       <section className="mt-6 rounded-2xl bg-black/25 p-4">
         <h4 className="font-display text-xl">{t("post")}</h4>

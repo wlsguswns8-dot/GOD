@@ -7,6 +7,9 @@ import { BoardShell } from "../../board/BoardShell";
 import { TRIP_PAGE_SIZE, listTripPosts, tripBoardIndexable, type TripPostSummary } from "../../_lib/trip-board";
 import { nightsLabel } from "../../trip";
 import { tx } from "../../trip-text";
+import { kstDay } from "../../regions";
+import { tripExamples } from "../../trip-examples";
+import { peopleText } from "../../trip-text";
 
 export async function generateMetadata({ searchParams }: PageProps<"/trip/board">): Promise<Metadata> {
   const [lang, indexable, params] = await Promise.all([getLang(), tripBoardIndexable(), searchParams]);
@@ -45,6 +48,8 @@ export default async function TripBoardPage({ searchParams }: PageProps<"/trip/b
     const s = q.toString();
     return s ? `/trip/board?${s}` : "/trip/board";
   };
+  // 운영자 예시 일정. 첫 쪽에서, 고른 지역이 있으면 그 지역 것만 보여 준다.
+  const examples = page === 1 ? tripExamples(kstDay()).filter((e) => !region || e.plan.region === region.id) : [];
   const chip = (active: boolean) =>
     `shrink-0 rounded-full px-3 py-1.5 text-sm transition ${active ? "bg-bulb font-bold text-night" : "bg-white/10 text-chalk/80 hover:bg-white/15"}`;
 
@@ -71,6 +76,33 @@ export default async function TripBoardPage({ searchParams }: PageProps<"/trip/b
           </Link>
         ))}
       </nav>
+
+      {examples.length > 0 && (
+        <section className="mt-4">
+          <h3 className="font-display text-xl">{tx(lang, "exampleTitle")}</h3>
+          <p className="mt-1 text-xs text-chalk/60 break-keep">{tx(lang, "exampleNote")}</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {examples.map((e) => {
+              const r = REGIONS.find((x) => x.id === e.plan.region);
+              return (
+                <li key={e.code}>
+                  <Link
+                    href={`/trip/view?p=${e.code}`}
+                    className="block h-full rounded-2xl border border-bulb/30 bg-bulb/5 p-4 transition hover:bg-bulb/10"
+                  >
+                    <p className="text-xs text-chalk/60">
+                      <span className="mr-1.5 rounded bg-bulb px-1.5 py-0.5 font-bold text-night">{tx(lang, "exampleBadge")}</span>
+                      📍 {r?.short[lang] ?? e.plan.region} · {nightsLabel(e.plan.nights, lang)} · {peopleText(e.plan, lang)}
+                    </p>
+                    <h4 className="mt-1.5 font-display text-lg break-keep">{e.title[lang]}</h4>
+                    <p className="mt-1 line-clamp-3 text-sm text-chalk/75 break-keep">{e.note[lang]}</p>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {posts.length === 0 ? (
         <p className="mt-8 text-center text-chalk/70">{tx(lang, "boardEmpty")}</p>
