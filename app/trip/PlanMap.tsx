@@ -6,8 +6,13 @@ import { tx } from "../trip-text";
 import { KakaoMap } from "../_components/KakaoMap";
 import { useLang } from "../_components/LangProvider";
 
-type Place = { name: string; address: string; phone: string; url: string; lat: number; lng: number };
-type Stop = { slot: number; place: Place | null; pinned?: boolean };
+type Place = { name: string; address: string; phone: string; url: string; lat: number; lng: number; distance: number | null };
+/** options 는 같은 칸에 넣을 수 있는 다른 가게 후보 */
+type Stop = { slot: number; place: Place | null; pinned?: boolean; options: Place[] };
+
+function distText(m: number) {
+  return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`;
+}
 type Leg = { km: number; min: number; mode: "walk" | "car" } | null;
 type DayMap = { stops: Stop[]; legs: Leg[] };
 
@@ -30,11 +35,18 @@ export function PlanMap({
   const [data, setData] = useState<Record<string, DayMap | "error">>({});
   const key = `${code}:${day}`;
   const current = data[key];
+  /** "다른 가게 보기"를 펼친 칸 */
+  const [more, setMore] = useState<number | null>(null);
+  const pinPlace = (slot: number, p: Place) => {
+    const id = kakaoPlaceId(p.url);
+    if (id && onPin) onPin(slot, { name: p.name, lat: p.lat, lng: p.lng, id });
+  };
 
   useEffect(() => {
     if (!open || current) return;
     let alive = true;
-    fetch(`/api/trip-map?p=${encodeURIComponent(code)}&day=${day}`)
+    // v=2: 후보 가게(options)가 생기기 전 캐시된 응답을 피한다.
+    fetch(`/api/trip-map?p=${encodeURIComponent(code)}&day=${day}&v=2`)
       .then((res) => (res.ok ? (res.json() as Promise<DayMap>) : Promise.reject(new Error(String(res.status)))))
       .then((d) => alive && setData((m) => ({ ...m, [key]: d })))
       .catch(() => alive && setData((m) => ({ ...m, [key]: "error" })));
@@ -110,7 +122,7 @@ export function PlanMap({
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">
                       {i + 1}
                     </span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="font-semibold">
                         {info?.emoji} {info?.title}
                       </span>
@@ -128,21 +140,58 @@ export function PlanMap({
                               {tx(lang, "pinClear")}
                             </button>
                           )}
-                          {onPin && !s.pinned && kakaoPlaceId(s.place.url) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const p = s.place!;
-                                onPin(s.slot, { name: p.name, lat: p.lat, lng: p.lng, id: kakaoPlaceId(p.url)! });
-                              }}
-                              className="mt-1 block rounded-full bg-bulb/15 px-2.5 py-1 font-semibold text-bulb hover:bg-bulb/25"
-                            >
-                              {tx(lang, "pinThis")}
-                            </button>
-                          )}
                         </span>
                       ) : (
                         <span className="block text-xs text-chalk/50">{tx(lang, "mapNone")}</span>
+                      )}
+                      <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                        {onPin && !s.pinned && s.place && kakaoPlaceId(s.place.url) && (
+                          <button
+                            type="button"
+                            onClick={() => pinPlace(s.slot, s.place!)}
+                            className="rounded-full bg-bulb/15 px-2.5 py-1 font-semibold text-bulb hover:bg-bulb/25"
+                          >
+                            {tx(lang, "pinThis")}
+                          </button>
+                        )}
+                        {s.options.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setMore(more === s.slot ? null : s.slot)}
+                            aria-expanded={more === s.slot}
+                            className="rounded-full bg-white/10 px-2.5 py-1 hover:bg-white/20"
+                          >
+                            {more === s.slot ? tx(lang, "optHide") : tx(lang, "optShow", { n: s.options.length })}
+                          </button>
+                        )}
+                      </span>
+                      {more === s.slot && (
+                        <ul className="mt-2 grid gap-1.5">
+                          {s.options.map((o) => (
+                            <li key={o.url} className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2 text-xs">
+                              <span className="min-w-0 flex-1">
+                                <a href={o.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-chalk underline-offset-2 hover:underline">
+                                  {o.name}
+                                </a>
+                                <span className="block text-chalk/55">
+                                  {[o.distance !== null ? `📏 ${distText(o.distance)}` : null, o.address].filter(Boolean).join(" · ")}
+                                </span>
+                              </span>
+                              {onPin && kakaoPlaceId(o.url) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMore(null);
+                                    pinPlace(s.slot, o);
+                                  }}
+                                  className="shrink-0 rounded-full bg-bulb/15 px-2.5 py-1 font-semibold text-bulb hover:bg-bulb/25"
+                                >
+                                  {tx(lang, "pinShort")}
+                                </button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </span>
                   </div>

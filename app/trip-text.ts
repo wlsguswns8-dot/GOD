@@ -214,6 +214,9 @@ const TX = {
   pinThis: { ko: "📌 이 가게로 정하기", en: "📌 Pick this place", ja: "📌 この店に決める", zh: "📌 就选这家" },
   pinDone: { ko: "📌 확정", en: "📌 Picked", ja: "📌 決定", zh: "📌 已选" },
   pinClear: { ko: "다시 고르기", en: "Undo", ja: "選び直す", zh: "重新选" },
+  pinShort: { ko: "📌 이 가게로", en: "📌 Pick", ja: "📌 この店に", zh: "📌 选这家" },
+  optShow: { ko: "🔄 다른 가게 {n}곳 보기", en: "🔄 See {n} other places", ja: "🔄 ほかの店{n}件を見る", zh: "🔄 看看其他{n}家" },
+  optHide: { ko: "다른 가게 접기", en: "Hide other places", ja: "ほかの店を閉じる", zh: "收起其他店" },
   imgSave: { ko: "🖼️ 일정표 이미지 저장", en: "🖼️ Save as image", ja: "🖼️ 画像で保存", zh: "🖼️ 保存为图片" },
   imgNote: {
     ko: "인스타 스토리·카톡 단톡방에 올리기 좋은 세로 이미지예요.",

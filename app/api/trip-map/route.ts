@@ -1,4 +1,4 @@
-import { decodePlan, describeSlot, pinnedUrl, type SlotKind } from "../../trip";
+import { decodePlan, describeSlot, kakaoPlaceId, pinnedUrl, type SlotKind } from "../../trip";
 import { distanceKm, kakaoReady, searchPlaces, type Place, type PlaceCategory } from "../../_lib/kakao";
 
 /** 이 칸이 첫 장소에서 이만큼(m) 안에 있는 곳만 고른다. 하루 동선이 시·도 끝에서 끝으로 튀지 않게 한다. */
@@ -8,7 +8,9 @@ const NEAR_RADIUS_M = 5000;
 
 const CATEGORY: Partial<Record<SlotKind, PlaceCategory>> = { meal: "FD6", cafe: "CE7" };
 
-type MapStop = { slot: number; place: Place | null; pinned?: boolean };
+type MapStop = { slot: number; place: Place | null; pinned?: boolean; options: Place[] };
+/** 칸마다 찾는 가게 수. 첫 가게로 동선을 잇고 나머지는 고를 수 있는 후보로 준다. */
+const OPTIONS = 6;
 type MapLeg = { km: number; min: number; mode: "walk" | "car" } | null;
 
 /**
@@ -33,24 +35,26 @@ export async function GET(request: Request) {
     for (const slot of ordered) {
       const info = describeSlot(plan, slot, "ko");
       if (!info) continue;
-      // 지도에서 이미 정한 가게가 있으면 찾지 않고 그대로 쓴다.
-      if (slot.place) {
-        const p = slot.place;
-        const pinned: Place = { name: p.name, address: "", phone: "", url: pinnedUrl(p), category: "", lat: p.lat, lng: p.lng, distance: null };
-        if (!anchor) anchor = { lat: p.lat, lng: p.lng };
-        stops.push({ slot: plan.slots.indexOf(slot), place: pinned, pinned: true });
-        continue;
-      }
       const category = CATEGORY[slot.kind];
       // 식사·카페는 바로 앞 장소 가까이(NEAR_RADIUS_M)에서 먼저 찾고, 없으면 그날 첫 장소 반경, 그래도 없으면 지역 전체에서 찾는다.
       const prev = [...stops].reverse().find((s) => s.place)?.place ?? null;
       let found: Place[] = [];
-      if (prev && category) found = await searchPlaces(info.mapQuery, { size: 1, near: prev, radius: NEAR_RADIUS_M, category });
-      if (found.length === 0 && anchor) found = await searchPlaces(info.mapQuery, { size: 1, near: anchor, radius: DAY_RADIUS_M, category });
-      if (found.length === 0) found = await searchPlaces(info.mapQuery, { size: 1, category });
-      const place = found[0] ?? null;
+      if (prev && category) found = await searchPlaces(info.mapQuery, { size: OPTIONS, near: prev, radius: NEAR_RADIUS_M, category });
+      if (found.length === 0 && anchor) found = await searchPlaces(info.mapQuery, { size: OPTIONS, near: anchor, radius: DAY_RADIUS_M, category });
+      if (found.length === 0) found = await searchPlaces(info.mapQuery, { size: OPTIONS, category });
+      // 지도에서 이미 정한 가게가 있으면 그 가게로 잇고, 찾은 가게들은 "다른 가게" 후보로 보여 준다.
+      const p = slot.place;
+      const place: Place | null = p
+        ? { name: p.name, address: "", phone: "", url: pinnedUrl(p), category: "", lat: p.lat, lng: p.lng, distance: null }
+        : (found[0] ?? null);
       if (place && !anchor) anchor = { lat: place.lat, lng: place.lng };
-      stops.push({ slot: plan.slots.indexOf(slot), place });
+      // 후보마다 바로 앞 장소에서 거리(m)를 붙여 고르기 쉽게 한다.
+      const placeId = place ? kakaoPlaceId(place.url) : null;
+      const options = found
+        .filter((o) => kakaoPlaceId(o.url) !== placeId)
+        .slice(0, OPTIONS - 1)
+        .map((o) => ({ ...o, distance: prev ? Math.round(distanceKm(prev, o) * 1000) : o.distance }));
+      stops.push({ slot: plan.slots.indexOf(slot), place, pinned: !!p, options });
     }
 
     const legs: MapLeg[] = stops.slice(1).map((stop, i) => {
