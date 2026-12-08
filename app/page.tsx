@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import type { HistoryEntry } from "./account";
 import type { Category, PriceRange, Situation } from "./menus";
 import { db } from "./_lib/db";
@@ -34,10 +34,18 @@ async function loadHistory(userId: number): Promise<HistoryEntry[]> {
 
 export default async function Home() {
   const viewer = await getViewer();
-  if (viewer?.kind === "admin") redirect("/admin");
-  if (!viewer) {
+  // 관리자는 손님과 같은 첫 화면을 보고, 위의 띠로 관리자 페이지에 간다.
+  if (!viewer || viewer.kind === "admin") {
     return (
       <>
+        {viewer?.kind === "admin" && (
+          <Link
+            href="/admin"
+            className="fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-full bg-night px-4 py-2 text-sm font-semibold whitespace-nowrap text-chalk shadow-lg hover:bg-black"
+          >
+            🔐 관리자로 로그인 중 · 관리자 페이지로 →
+          </Link>
+        )}
         <AuthScreen>
           <HomeExplore />
         </AuthScreen>
