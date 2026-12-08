@@ -6,6 +6,7 @@ import { getLang } from "../_lib/lang";
 import { listPosts, type PostSummary } from "../_lib/board-data";
 import { Stars } from "../board/Stars";
 import { PopularPosts } from "../board/PopularPosts";
+import { tx } from "../trip-text";
 
 const RECENT_POSTS = 10;
 
@@ -35,6 +36,9 @@ export async function HomeExplore() {
         <p className="mt-2 text-[15px] leading-7 font-semibold text-chalk break-keep">{t("home.about")}</p>
 
         <nav className="mt-4 flex flex-wrap gap-2 text-sm">
+          <Link href="/trip" className="rounded-full bg-bulb px-4 py-2 font-bold text-night transition hover:brightness-110">
+            {tx(lang, "title")}
+          </Link>
           <Link href="/guide" className={pill}>
             {t("page.guide")}
           </Link>

@@ -162,6 +162,17 @@ function ensureSchema(sql: Sql) {
         created_at timestamptz not null default now(),
         primary key (post_id, user_id)
       )`;
+
+    // 여행 룰렛으로 만든 일정. code 는 공유 주소와 같은 형식의 일정 문자열이다.
+    await sql`
+      create table if not exists trips (
+        id serial primary key,
+        user_id integer not null references users(id) on delete cascade,
+        code text not null,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now()
+      )`;
+    await sql`create index if not exists trips_user on trips (user_id, updated_at desc)`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;

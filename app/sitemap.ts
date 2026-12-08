@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.8,
     })),
+    page("/trip", "weekly", 0.9),
     page("/regions", "weekly", 0.8),
     ...REGIONS.map((r) => ({
       url: `${SITE_URL}/regions/${r.slug}`,

@@ -1,0 +1,487 @@
+import type { L10n, Lang } from "./i18n";
+import { MENUS, type Category } from "./menus";
+import { REGIONS, type Region } from "./regions";
+
+/*
+ * 여행 룰렛과 일정표. 지역 → 할 일 → 숙소 → 음식 순서로 룰렛을 돌리고,
+ * 나머지 칸을 채워 날짜별·시간순 일정표를 만든다.
+ * 실제 가게·숙소 이름은 아직 없어서, 각 칸은 "지역 + 종류" 지도 검색으로 이어 준다.
+ * 이 파일은 브라우저와 서버(공유 화면) 양쪽에서 쓴다.
+ */
+
+/* ───────── 선택지 ───────── */
+
+/** 박 수. 0 은 당일치기 */
+export const NIGHTS = [0, 1, 2, 3] as const;
+
+export type Party = "solo" | "two" | "small" | "group" | "big";
+/** 인원 선택지. n 은 비용을 나눌 때 쓰는 대표 인원수다. */
+export const PARTIES: { id: Party; n: number; label: L10n }[] = [
+  { id: "solo", n: 1, label: { ko: "혼자", en: "Solo", ja: "ひとり", zh: "一个人" } },
+  { id: "two", n: 2, label: { ko: "2명", en: "2 people", ja: "2人", zh: "2人" } },
+  { id: "small", n: 4, label: { ko: "3~4명", en: "3–4 people", ja: "3〜4人", zh: "3~4人" } },
+  { id: "group", n: 8, label: { ko: "5~10명", en: "5–10 people", ja: "5〜10人", zh: "5~10人" } },
+  { id: "big", n: 15, label: { ko: "단체(11명 이상)", en: "Large group (11+)", ja: "団体(11人以上)", zh: "团体(11人以上)" } },
+];
+
+export type Budget = "low" | "mid" | "high";
+/** 1인 하루 예산. cap 을 넘는 숙소·활동·메뉴는 룰렛에서 뺀다. */
+export const BUDGETS: { id: Budget; cap: number; label: L10n }[] = [
+  { id: "low", cap: 60000, label: { ko: "알뜰 (1인 하루 6만원 이하)", en: "Budget (under ₩60k/day each)", ja: "節約 (1人1日6万ウォン以下)", zh: "省钱 (每人每天6万韩元以下)" } },
+  { id: "mid", cap: 120000, label: { ko: "보통 (1인 하루 12만원 정도)", en: "Standard (about ₩120k/day each)", ja: "ふつう (1人1日12万ウォン程度)", zh: "普通 (每人每天约12万韩元)" } },
+  { id: "high", cap: Infinity, label: { ko: "넉넉 (상관없음)", en: "Comfortable (no limit)", ja: "ゆったり (気にしない)", zh: "宽裕 (不限)" } },
+];
+
+export type StayStyle = "lodging" | "camping";
+export type FoodPref = "local" | "한식" | "중식" | "일식" | "양식";
+export const FOOD_PREFS: { id: FoodPref; label: L10n }[] = [
+  { id: "local", label: { ko: "지역 대표 음식", en: "Local specialties", ja: "地域の名物", zh: "地方特色菜" } },
+  { id: "한식", label: { ko: "한식", en: "Korean", ja: "韓国料理", zh: "韩餐" } },
+  { id: "중식", label: { ko: "중식", en: "Chinese", ja: "中華", zh: "中餐" } },
+  { id: "일식", label: { ko: "일식", en: "Japanese", ja: "和食", zh: "日料" } },
+  { id: "양식", label: { ko: "양식", en: "Western", ja: "洋食", zh: "西餐" } },
+];
+
+/** 할 일(관광지) 종류. 고르면 그 안의 검색어 하나로 지도 검색을 연다. */
+export type Activity = {
+  id: string;
+  emoji: string;
+  label: L10n;
+  /** 1인 예상 비용 */
+  cost: number;
+  /** 지도 검색어. 지역 이름 뒤에 붙인다. */
+  keywords: L10n[];
+};
+
+const k = (ko: string, en: string, ja: string, zh: string): L10n => ({ ko, en, ja, zh });
+
+export const ACTIVITIES: Activity[] = [
+  {
+    id: "landmark",
+    emoji: "📸",
+    label: k("관광명소", "Landmarks", "観光名所", "旅游景点"),
+    cost: 5000,
+    keywords: [k("가볼만한곳", "must-see spots", "見どころ", "必去景点"), k("랜드마크", "landmark", "ランドマーク", "地标"), k("포토스팟", "photo spot", "フォトスポット", "拍照胜地")],
+  },
+  {
+    id: "nature",
+    emoji: "🏞️",
+    label: k("자연경관", "Nature", "自然景観", "自然风光"),
+    cost: 0,
+    keywords: [k("해변", "beach", "ビーチ", "海滩"), k("계곡", "valley", "渓谷", "溪谷"), k("수목원", "arboretum", "樹木園", "植物园"), k("전망대", "observatory", "展望台", "观景台"), k("호수", "lake", "湖", "湖泊")],
+  },
+  {
+    id: "culture",
+    emoji: "🏛️",
+    label: k("문화시설", "Culture", "文化施設", "文化设施"),
+    cost: 5000,
+    keywords: [k("박물관", "museum", "博物館", "博物馆"), k("미술관", "art museum", "美術館", "美术馆"), k("유적지", "historic site", "史跡", "历史遗迹")],
+  },
+  {
+    id: "activity",
+    emoji: "🚣",
+    label: k("액티비티", "Activities", "アクティビティ", "户外活动"),
+    cost: 30000,
+    keywords: [k("레일바이크", "rail bike", "レールバイク", "铁路自行车"), k("카약", "kayak", "カヤック", "皮划艇"), k("짚라인", "zipline", "ジップライン", "滑索"), k("루지", "luge", "リュージュ", "滑道车")],
+  },
+  {
+    id: "walk",
+    emoji: "🚶",
+    label: k("산책·공원", "Walks & parks", "散歩・公園", "散步·公园"),
+    cost: 0,
+    keywords: [k("산책로", "walking trail", "散歩道", "散步路"), k("공원", "park", "公園", "公园"), k("둘레길", "trail", "トレイル", "环山步道")],
+  },
+  {
+    id: "market",
+    emoji: "🛍️",
+    label: k("시장·쇼핑", "Markets & shopping", "市場・ショッピング", "市场·购物"),
+    cost: 20000,
+    keywords: [k("전통시장", "traditional market", "伝統市場", "传统市场"), k("쇼핑거리", "shopping street", "ショッピング街", "购物街")],
+  },
+  {
+    id: "experience",
+    emoji: "🏺",
+    label: k("체험", "Hands-on", "体験", "体验"),
+    cost: 25000,
+    keywords: [k("공방 체험", "craft workshop", "工房体験", "手工坊体验"), k("농장 체험", "farm experience", "農場体験", "农场体验"), k("온천", "hot spring", "温泉", "温泉")],
+  },
+  {
+    id: "night",
+    emoji: "🌃",
+    label: k("야경", "Night views", "夜景", "夜景"),
+    cost: 0,
+    keywords: [k("야경 명소", "night view", "夜景スポット", "夜景胜地"), k("야시장", "night market", "夜市", "夜市")],
+  },
+];
+
+/** 숙소 종류. 1박 비용은 방(자리) 하나 값이고, cap 명까지 한 방에 묵는다고 본다. */
+export type StayKind = {
+  id: string;
+  style: StayStyle;
+  emoji: string;
+  label: L10n;
+  perUnit: number;
+  cap: number;
+  /** 이 인원에는 맞지 않는 숙소 */
+  notFor?: Party[];
+};
+
+export const STAYS: StayKind[] = [
+  { id: "hotel", style: "lodging", emoji: "🏨", label: k("호텔", "Hotel", "ホテル", "酒店"), perUnit: 150000, cap: 2 },
+  { id: "pension", style: "lodging", emoji: "🏡", label: k("펜션", "Pension", "ペンション", "民宿别墅"), perUnit: 180000, cap: 4, notFor: ["solo"] },
+  { id: "motel", style: "lodging", emoji: "🛏️", label: k("모텔", "Motel", "モーテル", "汽车旅馆"), perUnit: 70000, cap: 2, notFor: ["group", "big"] },
+  { id: "guesthouse", style: "lodging", emoji: "🎒", label: k("게스트하우스", "Guesthouse", "ゲストハウス", "青年旅舍"), perUnit: 35000, cap: 1, notFor: ["big"] },
+  { id: "campsite", style: "camping", emoji: "⛺", label: k("캠핑장", "Campsite", "キャンプ場", "露营地"), perUnit: 45000, cap: 4 },
+  { id: "glamping", style: "camping", emoji: "🏕️", label: k("글램핑", "Glamping", "グランピング", "豪华露营"), perUnit: 160000, cap: 4 },
+  { id: "autocamp", style: "camping", emoji: "🚙", label: k("오토캠핑", "Auto camping", "オートキャンプ", "汽车露营"), perUnit: 50000, cap: 4 },
+  { id: "carcamp", style: "camping", emoji: "🚐", label: k("차박", "Car camping", "車中泊", "车中泊"), perUnit: 15000, cap: 2, notFor: ["group", "big"] },
+];
+
+/** 카페 칸 */
+export const CAFES: { id: string; emoji: string; label: L10n; cost: number }[] = [
+  { id: "mood", emoji: "☕", label: k("감성 카페", "Cozy cafe", "おしゃれカフェ", "网红咖啡馆"), cost: 9000 },
+  { id: "view", emoji: "🌅", label: k("뷰 맛집 카페", "Cafe with a view", "眺めのいいカフェ", "景观咖啡馆"), cost: 10000 },
+  { id: "bakery", emoji: "🥐", label: k("베이커리 카페", "Bakery cafe", "ベーカリーカフェ", "面包咖啡馆"), cost: 12000 },
+  { id: "tea", emoji: "🍵", label: k("전통 찻집", "Traditional tea house", "伝統茶屋", "传统茶馆"), cost: 9000 },
+  { id: "dessert", emoji: "🍰", label: k("디저트 카페", "Dessert cafe", "デザートカフェ", "甜品店"), cost: 12000 },
+];
+
+/** 지역 대표 음식은 가격 정보가 없어서 한 끼 이 값으로 잡는다. */
+const LOCAL_MEAL_COST = 15000;
+
+/* ───────── 일정표 ───────── */
+
+export type SlotKind = "sight" | "meal" | "cafe" | "stay";
+
+/**
+ * 일정 한 칸. pick 은 종류별로
+ * sight: "활동id:검색어번호", meal: 음식 한국어 이름, cafe: 카페id, stay: 숙소id
+ */
+export type Slot = { id: string; day: number; kind: SlotKind; pick: string; min: number };
+
+export type Plan = {
+  region: string;
+  /** 출발일 YYYY-MM-DD */
+  start: string;
+  nights: number;
+  party: Party;
+  budget: Budget;
+  style: StayStyle;
+  food: FoodPref;
+  slots: Slot[];
+};
+
+export type PlanSettings = Omit<Plan, "region" | "slots">;
+
+export const MIN_OPTIONS = [30, 60, 90, 120, 180, 240] as const;
+/** 장소 사이 이동 시간. 실제 거리는 아직 계산하지 않아서 한 번에 이만큼 잡는다. */
+export const MOVE_MIN = 30;
+const MAX_SLOTS = 60;
+
+export const KIND_EMOJI: Record<SlotKind, string> = { sight: "📍", meal: "🍽️", cafe: "☕", stay: "🛏️" };
+
+function partyN(party: Party) {
+  return PARTIES.find((p) => p.id === party)?.n ?? 2;
+}
+
+function budgetCap(budget: Budget) {
+  return BUDGETS.find((b) => b.id === budget)?.cap ?? Infinity;
+}
+
+/** 숙소 1박 1인 비용 */
+export function stayCostPerPerson(stay: StayKind, party: Party) {
+  const n = partyN(party);
+  return Math.round((stay.perUnit * Math.ceil(n / stay.cap)) / n);
+}
+
+export function findRegion(id: string): Region | null {
+  return REGIONS.find((r) => r.id === id) ?? null;
+}
+
+/* 룰렛에 올릴 후보. 예산과 인원에 맞지 않는 것은 뺀다. 다 빠지면 가장 싼 것을 남긴다. */
+
+export function activityPool(budget: Budget): Activity[] {
+  const cap = budgetCap(budget);
+  const ok = ACTIVITIES.filter((a) => a.cost <= cap * 0.4);
+  return ok.length ? ok : ACTIVITIES.filter((a) => a.cost === 0);
+}
+
+export function stayPool(style: StayStyle, party: Party, budget: Budget): StayKind[] {
+  const cap = budgetCap(budget);
+  const fit = STAYS.filter((s) => s.style === style && !s.notFor?.includes(party));
+  const ok = fit.filter((s) => stayCostPerPerson(s, party) <= cap * 0.5);
+  if (ok.length) return ok;
+  return [...fit].sort((a, b) => stayCostPerPerson(a, party) - stayCostPerPerson(b, party)).slice(0, 1);
+}
+
+export type FoodOption = { name: string; label: L10n; emoji: string; cost: number };
+
+export function foodPool(region: Region, pref: FoodPref, budget: Budget): FoodOption[] {
+  if (pref === "local") {
+    return region.foods.map((f) => ({ name: f.name.ko, label: f.name, emoji: f.emoji, cost: LOCAL_MEAL_COST }));
+  }
+  const cap = budgetCap(budget);
+  const list = MENUS.filter((m) => m.category === (pref as Category));
+  const ok = list.filter((m) => m.price <= cap * 0.3);
+  return (ok.length ? ok : list).map((m) => ({ name: m.name, label: m.label, emoji: m.emoji, cost: m.price }));
+}
+
+/** 음식 이름으로 찾는다. 지역 음식이 먼저고, 없으면 메뉴 목록에서 찾는다. */
+export function findFood(region: Region, name: string): FoodOption | null {
+  const local = region.foods.find((f) => f.name.ko === name);
+  if (local) return { name, label: local.name, emoji: local.emoji, cost: LOCAL_MEAL_COST };
+  const menu = MENUS.find((m) => m.name === name);
+  return menu ? { name, label: menu.label, emoji: menu.emoji, cost: menu.price } : null;
+}
+
+export function sightPick(activity: Activity, keywordIndex: number) {
+  return `${activity.id}:${keywordIndex}`;
+}
+
+function parseSight(pick: string) {
+  const [id, index] = pick.split(":");
+  const activity = ACTIVITIES.find((a) => a.id === id);
+  if (!activity) return null;
+  const keyword = activity.keywords[Number(index)] ?? activity.keywords[0];
+  return { activity, keyword };
+}
+
+/** 칸 하나를 화면에 보여줄 정보. mapQuery 는 한국어 지도 검색어다. */
+export function describeSlot(plan: Pick<Plan, "region" | "party">, slot: Slot, lang: Lang) {
+  const region = findRegion(plan.region);
+  const where = region?.short.ko ?? "";
+  if (slot.kind === "sight") {
+    const s = parseSight(slot.pick);
+    if (!s) return null;
+    return {
+      emoji: s.activity.emoji,
+      title: `${s.activity.label[lang]} · ${s.keyword[lang]}`,
+      mapQuery: `${where} ${s.keyword.ko}`,
+      cost: s.activity.cost,
+    };
+  }
+  if (slot.kind === "meal") {
+    const food = region ? findFood(region, slot.pick) : null;
+    if (!food) return null;
+    return { emoji: food.emoji, title: food.label[lang], mapQuery: `${where} ${food.name}`, cost: food.cost };
+  }
+  if (slot.kind === "cafe") {
+    const cafe = CAFES.find((c) => c.id === slot.pick);
+    if (!cafe) return null;
+    return { emoji: cafe.emoji, title: cafe.label[lang], mapQuery: `${where} ${cafe.label.ko}`, cost: cafe.cost };
+  }
+  const stay = STAYS.find((s) => s.id === slot.pick);
+  if (!stay) return null;
+  return {
+    emoji: stay.emoji,
+    title: stay.label[lang],
+    mapQuery: `${where} ${stay.label.ko}`,
+    cost: stayCostPerPerson(stay, plan.party),
+  };
+}
+
+/* ───────── 일정 만들기 ───────── */
+
+function randomOf<T>(list: T[], avoid: (item: T) => boolean = () => false): T {
+  const fresh = list.filter((x) => !avoid(x));
+  const from = fresh.length ? fresh : list;
+  return from[Math.floor(Math.random() * from.length)];
+}
+
+export function newSlotId() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+/** 이 칸에 새로 넣을 값. 이미 일정에 있는 것은 되도록 피한다. */
+export function rollPick(plan: Plan, kind: SlotKind, current?: string): string {
+  const used = new Set(plan.slots.filter((s) => s.kind === kind).map((s) => s.pick));
+  if (current) used.add(current);
+  const region = findRegion(plan.region) ?? REGIONS[0];
+  if (kind === "sight") {
+    const options = activityPool(plan.budget).flatMap((a) => a.keywords.map((_, i) => sightPick(a, i)));
+    return randomOf(options, (p) => used.has(p));
+  }
+  if (kind === "meal") return randomOf(foodPool(region, plan.food, plan.budget), (f) => used.has(f.name)).name;
+  if (kind === "cafe") return randomOf(CAFES, (c) => used.has(c.id)).id;
+  return randomOf(stayPool(plan.style, plan.party, plan.budget), (s) => s.id === current).id;
+}
+
+export const DEFAULT_MIN: Record<SlotKind, number> = { sight: 120, meal: 60, cafe: 60, stay: 0 };
+
+/** 하루 일정의 뼈대. 마지막 날(여행이 하루 넘게 이어질 때)은 일찍 돌아가도록 짧게 잡는다. */
+function dayTemplate(day: number, isLast: boolean, multiDay: boolean): { kind: SlotKind; min: number }[] {
+  if (isLast && multiDay) {
+    return [
+      { kind: "sight", min: 90 },
+      { kind: "meal", min: 60 },
+      { kind: "cafe", min: 60 },
+    ];
+  }
+  // 첫날 11:00 시작이면 점심 13:00, 저녁 18:30 쯤. 둘째 날부터는 10:00 에 시작해 관광을 하나 더 넣는다.
+  return [
+    { kind: "sight", min: 90 },
+    { kind: "meal", min: 60 },
+    { kind: "sight", min: 120 },
+    { kind: "cafe", min: 60 },
+    ...(day > 0 ? [{ kind: "sight" as const, min: 60 }] : []),
+    { kind: "meal", min: 90 },
+  ];
+}
+
+/**
+ * 룰렛으로 정한 것(seed)을 넣고 나머지를 채워 일정을 만든다.
+ * 첫 관광은 할 일 룰렛, 숙소는 숙소 룰렛, 첫 식사는 음식 룰렛 결과다.
+ */
+export function buildPlan(
+  settings: PlanSettings,
+  region: string,
+  seed: { sight?: string; stay?: string; meal?: string },
+): Plan {
+  const plan: Plan = { ...settings, region, slots: [] };
+  const days = settings.nights + 1;
+  const stay = seed.stay ?? (settings.nights > 0 ? rollPick(plan, "stay") : undefined);
+  for (let day = 0; day < days; day++) {
+    for (const { kind, min } of dayTemplate(day, day === days - 1, days > 1)) {
+      let pick: string;
+      if (kind === "sight" && seed.sight && !plan.slots.some((s) => s.kind === "sight")) pick = seed.sight;
+      else if (kind === "meal" && seed.meal && !plan.slots.some((s) => s.kind === "meal")) pick = seed.meal;
+      else pick = rollPick(plan, kind);
+      plan.slots.push({ id: newSlotId(), day, kind, pick, min });
+    }
+    if (day < settings.nights && stay) plan.slots.push({ id: newSlotId(), day, kind: "stay", pick: stay, min: 0 });
+  }
+  return plan;
+}
+
+/** 하루를 시작하는 시각(분). 첫날은 이동하느라 조금 늦게 시작한다. */
+export function dayStart(day: number) {
+  return day === 0 ? 11 * 60 : 10 * 60;
+}
+
+/** 칸마다 시작 시각(분)을 계산한다. 앞 칸 시간과 이동 시간을 더해 나간다. 숙소는 하루의 끝에 둔다. */
+export function slotTimes(slots: Slot[]): Map<string, number> {
+  const times = new Map<string, number>();
+  const days = [...new Set(slots.map((s) => s.day))];
+  for (const day of days) {
+    let t = dayStart(day);
+    const list = slots.filter((s) => s.day === day);
+    for (const s of list.filter((x) => x.kind !== "stay")) {
+      times.set(s.id, t);
+      t += s.min + MOVE_MIN;
+    }
+    for (const s of list.filter((x) => x.kind === "stay")) times.set(s.id, t);
+  }
+  return times;
+}
+
+export function clock(min: number) {
+  const h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** 1인 예상 경비 (교통비 제외) */
+export function planCost(plan: Plan) {
+  return plan.slots.reduce((sum, s) => sum + (describeSlot(plan, s, "ko")?.cost ?? 0), 0);
+}
+
+/** 출발일에서 day 일 뒤의 날짜 YYYY-MM-DD */
+export function addDays(start: string, day: number) {
+  const d = new Date(`${start}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + day);
+  return d.toISOString().slice(0, 10);
+}
+
+const LOCALE: Record<Lang, string> = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" };
+
+/** 12. 20. (토) 처럼 짧은 날짜 */
+export function dateLabel(date: string, lang: Lang) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(LOCALE[lang], {
+    month: "numeric",
+    day: "numeric",
+    weekday: "short",
+    timeZone: "UTC",
+  });
+}
+
+/* ───────── 공유 주소와 저장 ───────── */
+
+const KIND_CODE: Record<SlotKind, string> = { sight: "s", meal: "m", cafe: "c", stay: "h" };
+const CODE_KIND: Record<string, SlotKind> = { s: "sight", m: "meal", c: "cafe", h: "stay" };
+
+/** 주소에 넣기 좋게 짧은 배열로 줄인다. */
+export function packPlan(plan: Plan) {
+  return {
+    r: plan.region,
+    d: plan.start,
+    n: plan.nights,
+    p: plan.party,
+    b: plan.budget,
+    y: plan.style,
+    f: plan.food,
+    x: plan.slots.map((s) => [s.day, KIND_CODE[s.kind], s.pick, s.min]),
+  };
+}
+
+function oneOf<T extends string>(v: unknown, list: readonly T[]): T | null {
+  return typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : null;
+}
+
+/** 공유 주소나 DB 에서 온 값을 검사해서 일정으로 되돌린다. 누구나 주소를 고칠 수 있으므로 하나도 믿지 않는다. */
+export function unpackPlan(raw: unknown): Plan | null {
+  if (!raw || typeof raw !== "object") return null;
+  const { r, d, n, p, b, y, f, x } = raw as Record<string, unknown>;
+  const region = findRegion(typeof r === "string" ? r : "");
+  const start = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  const nights = typeof n === "number" && (NIGHTS as readonly number[]).includes(n) ? n : null;
+  const party = oneOf(p, PARTIES.map((item) => item.id));
+  const budget = oneOf(b, BUDGETS.map((item) => item.id));
+  const style = oneOf(y, ["lodging", "camping"] as const);
+  const food = oneOf(f, FOOD_PREFS.map((item) => item.id));
+  if (!region || !start || nights === null || !party || !budget || !style || !food || !Array.isArray(x)) return null;
+
+  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, slots: [] };
+  for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
+    if (!Array.isArray(item)) return null;
+    const [day, code, pick, min] = item as unknown[];
+    const kind = typeof code === "string" ? CODE_KIND[code] : undefined;
+    if (typeof day !== "number" || !Number.isInteger(day) || day < 0 || day > nights) return null;
+    if (!kind || typeof pick !== "string" || pick.length > 60) return null;
+    if (typeof min !== "number" || !Number.isInteger(min) || min < 0 || min > 600) return null;
+    const slot: Slot = { id: newSlotId(), day, kind, pick, min };
+    if (!describeSlot(plan, slot, "ko")) return null;
+    plan.slots.push(slot);
+  }
+  return plan;
+}
+
+/** 일정을 주소에 넣을 문자열로 바꾼다 (UTF-8 → base64url). 브라우저와 서버 모두에서 돈다. */
+export function encodePlan(plan: Plan) {
+  const bytes = new TextEncoder().encode(JSON.stringify(packPlan(plan)));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodePlan(code: string): Plan | null {
+  try {
+    if (code.length > 8000) return null;
+    const bin = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return unpackPlan(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return null;
+  }
+}
+
+/** 저장 목록에 보여줄 제목. 예: 강원 · 12. 20. (토) 1박 2일 */
+export function planTitle(plan: Plan, lang: Lang) {
+  const region = findRegion(plan.region);
+  return `${region?.short[lang] ?? plan.region} · ${dateLabel(plan.start, lang)} ${nightsLabel(plan.nights, lang)}`;
+}
+
+export function nightsLabel(nights: number, lang: Lang) {
+  if (nights === 0) return { ko: "당일치기", en: "Day trip", ja: "日帰り", zh: "一日游" }[lang];
+  const days = nights + 1;
+  return { ko: `${nights}박 ${days}일`, en: `${nights}N ${days}D`, ja: `${nights}泊${days}日`, zh: `${days}天${nights}晚` }[lang];
+}

@@ -24,6 +24,7 @@ import { WhoPays } from "./WhoPays";
 import { FriendsPay } from "./FriendsPay";
 import { ShareButtons } from "./ShareButtons";
 import { RegionStamps } from "./RegionStamps";
+import { tx } from "../trip-text";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
@@ -329,6 +330,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
           initialLeft={dopamineLeft}
         />
       </section>
+
+      <Link
+        href="/trip"
+        className="relative z-10 mx-4 mt-5 block w-[calc(100%-2rem)] max-w-xl rounded-2xl border-4 border-dashed border-bulb/60 bg-board px-5 py-4 text-center text-chalk shadow-[0_16px_30px_rgba(0,0,0,0.35)] transition hover:border-bulb"
+      >
+        <span className="font-display text-2xl">{tx(lang, "title")} →</span>
+        <span className="mt-1 block text-sm break-keep text-chalk/75">{tx(lang, "lead")}</span>
+      </Link>
 
       <RegionStamps stamped={stamps} />
 
