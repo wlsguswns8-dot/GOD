@@ -3,6 +3,8 @@ import { distanceKm, kakaoReady, searchPlaces, type Place, type PlaceCategory } 
 
 /** 이 칸이 첫 장소에서 이만큼(m) 안에 있는 곳만 고른다. 하루 동선이 시·도 끝에서 끝으로 튀지 않게 한다. */
 const DAY_RADIUS_M = 20000;
+/** 밥집·카페는 바로 앞 장소에서 이만큼(m) 안을 먼저 본다. */
+const NEAR_RADIUS_M = 5000;
 
 const CATEGORY: Partial<Record<SlotKind, PlaceCategory>> = { meal: "FD6", cafe: "CE7" };
 
@@ -32,11 +34,12 @@ export async function GET(request: Request) {
       const info = describeSlot(plan, slot, "ko");
       if (!info) continue;
       const category = CATEGORY[slot.kind];
-      let found: Place[] = anchor
-        ? await searchPlaces(info.mapQuery, { size: 1, near: anchor, radius: DAY_RADIUS_M, category })
-        : await searchPlaces(info.mapQuery, { size: 1, category });
-      // 반경 안에 없으면 지역 전체에서 다시 찾는다.
-      if (found.length === 0 && anchor) found = await searchPlaces(info.mapQuery, { size: 1, category });
+      // 식사·카페는 바로 앞 장소 가까이(NEAR_RADIUS_M)에서 먼저 찾고, 없으면 그날 첫 장소 반경, 그래도 없으면 지역 전체에서 찾는다.
+      const prev = [...stops].reverse().find((s) => s.place)?.place ?? null;
+      let found: Place[] = [];
+      if (prev && category) found = await searchPlaces(info.mapQuery, { size: 1, near: prev, radius: NEAR_RADIUS_M, category });
+      if (found.length === 0 && anchor) found = await searchPlaces(info.mapQuery, { size: 1, near: anchor, radius: DAY_RADIUS_M, category });
+      if (found.length === 0) found = await searchPlaces(info.mapQuery, { size: 1, category });
       const place = found[0] ?? null;
       if (place && !anchor) anchor = { lat: place.lat, lng: place.lng };
       stops.push({ slot: plan.slots.indexOf(slot), place });
