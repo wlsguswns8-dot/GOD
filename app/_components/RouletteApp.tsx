@@ -123,7 +123,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const [skipping, setSkipping] = useState(false);
   const [email, setEmail] = useState(initialEmail);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [homeMode, setHomeMode] = useHomeMode();
+  const [homeMode, setHomeMode] = useHomeMode(true);
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -268,11 +268,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   }
 
   // 굶는다가 나오면 천막 알전구가 꺼진다.
-  const lightsOut = homeMode === "dop" && result?.kind === "starve";
+  const lightsOut = homeMode === "menu" && result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
   // 방금 나온 결과가 인증 대기 음식이면 결과 쪽지 안에서 인증하게 하고, 아니면 위에 띠로 알린다.
-  // 도파민 화면을 닫았으면 그 안의 결과는 안 보이니 띠로 알린다.
-  const pendingInResult = homeMode === "dop" && result?.kind === "menu" && result.missionId === pending?.id;
+  // 메뉴 룰렛 화면을 닫았으면 그 안의 결과는 안 보이니 띠로 알린다.
+  const pendingInResult = homeMode === "menu" && result?.kind === "menu" && result.missionId === pending?.id;
   const showBanner = !!pending && !spinning && !pendingInResult && (homeMode !== "dop" || pending.id !== dopRevealed);
 
   let spinLabel = t("spin.go");
@@ -334,8 +334,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       </section>
 
       {/* 첫 화면은 도파민과 여행 룰렛 중 하나를 고르고, 고른 화면만 보여 준다. 로그인 전과 같다. */}
-      {!homeMode && <ModePicker onPick={setHomeMode} />}
-      {homeMode && <ModeBar mode={homeMode} onMode={setHomeMode} />}
+      {!homeMode && <ModePicker withMenu onPick={setHomeMode} />}
+      {homeMode && <ModeBar withMenu mode={homeMode} onMode={setHomeMode} />}
       {homeMode === "trip" && (
         <div className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl">
           <TripCard today={today} />
@@ -355,10 +355,11 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
             initialLeft={dopamineLeft}
           />
         </section>
-
-      <RegionStamps stamped={stamps} />
-
-      <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-8">
+        </>
+      )}
+      {homeMode === "menu" && (
+        <>
+      <section className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border-[6px] border-[#0f2a20] bg-board p-5 text-center text-chalk shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:p-8">
         <h2 className="font-display text-2xl">{t("app.subTitle")}</h2>
         <p className="mt-1 font-hand text-2xl leading-tight text-bulb break-keep">{t("app.heading")}</p>
 
@@ -592,6 +593,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
       </section>
         </>
       )}
+      {(homeMode === "dop" || homeMode === "menu") && <RegionStamps stamped={stamps} />}
 
       <Footer />
 
