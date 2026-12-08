@@ -230,7 +230,28 @@ export type SlotKind = "sight" | "meal" | "cafe" | "stay";
  * 일정 한 칸. pick 은 종류별로
  * sight: "활동id:검색어번호", meal: 음식 한국어 이름, cafe: 카페id, stay: 숙소id
  */
-export type Slot = { id: string; day: number; kind: SlotKind; pick: string; min: number };
+export type Slot = { id: string; day: number; kind: SlotKind; pick: string; min: number; place?: PinnedPlace };
+
+/** 지도에서 "이 가게로 정하기"를 누른 실제 장소. id 는 카카오맵 장소 번호다. */
+export type PinnedPlace = { name: string; lat: number; lng: number; id: string };
+
+export function pinnedUrl(place: PinnedPlace) {
+  return `https://place.map.kakao.com/${place.id}`;
+}
+
+/** 카카오 장소 주소(http://place.map.kakao.com/123)에서 장소 번호를 꺼낸다. */
+export function kakaoPlaceId(url: string) {
+  return url.match(/place\.map\.kakao\.com\/(\d{1,15})/)?.[1] ?? null;
+}
+
+function parsePinned(raw: unknown): PinnedPlace | null {
+  if (!Array.isArray(raw)) return null;
+  const [name, lat, lng, id] = raw as unknown[];
+  if (typeof name !== "string" || !name.trim() || name.length > 60) return null;
+  if (typeof lat !== "number" || typeof lng !== "number" || lat < 33 || lat > 39 || lng < 124 || lng > 132) return null;
+  if (typeof id !== "string" || !/^\d{1,15}$/.test(id)) return null;
+  return { name: name.trim(), lat, lng, id };
+}
 
 export type Plan = {
   region: string;
@@ -559,7 +580,11 @@ export function packPlan(plan: Plan) {
     ka: plan.kids ? plan.kidAges : [],
     o: plan.from ?? "",
     v: plan.move,
-    x: plan.slots.map((s) => [s.day, KIND_CODE[s.kind], s.pick, s.min]),
+    x: plan.slots.map((s) => {
+      const base: unknown[] = [s.day, KIND_CODE[s.kind], s.pick, s.min];
+      if (s.place) base.push([s.place.name, s.place.lat, s.place.lng, s.place.id]);
+      return base;
+    }),
   };
 }
 
@@ -596,12 +621,14 @@ export function unpackPlan(raw: unknown): Plan | null {
   const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, from, move, slots: [] };
   for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
     if (!Array.isArray(item)) return null;
-    const [day, code, pick, min] = item as unknown[];
+    const [day, code, pick, min, pin] = item as unknown[];
     const kind = typeof code === "string" ? CODE_KIND[code] : undefined;
     if (typeof day !== "number" || !Number.isInteger(day) || day < 0 || day > nights) return null;
     if (!kind || typeof pick !== "string" || pick.length > 60) return null;
     if (typeof min !== "number" || !Number.isInteger(min) || min < 0 || min > 600) return null;
     const slot: Slot = { id: newSlotId(), day, kind, pick, min };
+    const place = parsePinned(pin);
+    if (place) slot.place = place;
     if (!describeSlot(plan, slot, "ko")) return null;
     plan.slots.push(slot);
   }

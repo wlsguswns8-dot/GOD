@@ -41,6 +41,12 @@ export function Footer() {
         <Link href="/regions" className={link}>
           {t("page.regions")}
         </Link>
+        <Link href="/popular" className={link}>
+          {t("page.popular")}
+        </Link>
+        <Link href="/dex" className={link}>
+          {t("page.dex")}
+        </Link>
         <Link href="/board" className={link}>
           {t("foot.board")}
         </Link>

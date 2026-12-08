@@ -27,6 +27,7 @@ import {
   foodPool,
   newSlotId,
   nightsLabel,
+  pinnedUrl,
   planTitle,
   rollPick,
   partyFromCount,
@@ -49,6 +50,7 @@ import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
 import { AvoidPanel, useAvoid } from "../_components/AvoidFoods";
 import { PlanMap } from "./PlanMap";
+import { SaveImage } from "./SaveImage";
 import { CostSummary } from "./CostSummary";
 
 type Stage = "setup" | "region" | "sight" | "stay" | "food" | "plan";
@@ -317,7 +319,7 @@ export function TripPlanner({
   }
 
   const reroll = (slot: Slot) =>
-    update((p) => ({ ...p, slots: p.slots.map((s) => (s.id === slot.id ? { ...s, pick: rollPick(p, s.kind, s.pick, avoid) } : s)) }));
+    update((p) => ({ ...p, slots: p.slots.map((s) => (s.id === slot.id ? { ...s, pick: rollPick(p, s.kind, s.pick, avoid), place: undefined } : s)) }));
 
   const remove = (slot: Slot) => update((p) => ({ ...p, slots: p.slots.filter((s) => s.id !== slot.id) }));
 
@@ -696,6 +698,11 @@ export function TripPlanner({
                         {info.emoji} {info.title}
                       </a>
                       {info.cost > 0 && <span className="ml-1.5 text-xs text-chalk/55">{priceText(info.cost, lang)}</span>}
+                      {slot.place && (
+                        <a href={pinnedUrl(slot.place)} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-xs text-bulb underline-offset-2 hover:underline">
+                          📌 {slot.place.name}
+                        </a>
+                      )}
                     </span>
                     <span className="ml-auto flex shrink-0 items-center gap-1">
                       {slot.kind !== "stay" && (
@@ -760,7 +767,13 @@ export function TripPlanner({
         );
       })}
 
-      <PlanMap code={encodePlan(plan)} />
+      <PlanMap
+        code={encodePlan(plan)}
+        onPin={(index, place) =>
+          update((p) => ({ ...p, slots: p.slots.map((s, i) => (i === index ? { ...s, place: place ?? undefined } : s)) }))
+        }
+      />
+      <SaveImage plan={plan} code={encodePlan(plan)} lang={lang} />
 
       <section className="mt-6 rounded-2xl bg-black/25 p-4">
         <h4 className="font-display text-xl">{t("post")}</h4>

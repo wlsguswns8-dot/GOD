@@ -1,4 +1,4 @@
-import { decodePlan, describeSlot, type SlotKind } from "../../trip";
+import { decodePlan, describeSlot, pinnedUrl, type SlotKind } from "../../trip";
 import { distanceKm, kakaoReady, searchPlaces, type Place, type PlaceCategory } from "../../_lib/kakao";
 
 /** 이 칸이 첫 장소에서 이만큼(m) 안에 있는 곳만 고른다. 하루 동선이 시·도 끝에서 끝으로 튀지 않게 한다. */
@@ -8,7 +8,7 @@ const NEAR_RADIUS_M = 5000;
 
 const CATEGORY: Partial<Record<SlotKind, PlaceCategory>> = { meal: "FD6", cafe: "CE7" };
 
-type MapStop = { slot: number; place: Place | null };
+type MapStop = { slot: number; place: Place | null; pinned?: boolean };
 type MapLeg = { km: number; min: number; mode: "walk" | "car" } | null;
 
 /**
@@ -33,6 +33,14 @@ export async function GET(request: Request) {
     for (const slot of ordered) {
       const info = describeSlot(plan, slot, "ko");
       if (!info) continue;
+      // 지도에서 이미 정한 가게가 있으면 찾지 않고 그대로 쓴다.
+      if (slot.place) {
+        const p = slot.place;
+        const pinned: Place = { name: p.name, address: "", phone: "", url: pinnedUrl(p), category: "", lat: p.lat, lng: p.lng, distance: null };
+        if (!anchor) anchor = { lat: p.lat, lng: p.lng };
+        stops.push({ slot: plan.slots.indexOf(slot), place: pinned, pinned: true });
+        continue;
+      }
       const category = CATEGORY[slot.kind];
       // 식사·카페는 바로 앞 장소 가까이(NEAR_RADIUS_M)에서 먼저 찾고, 없으면 그날 첫 장소 반경, 그래도 없으면 지역 전체에서 찾는다.
       const prev = [...stops].reverse().find((s) => s.place)?.place ?? null;

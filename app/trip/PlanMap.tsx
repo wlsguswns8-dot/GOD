@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { decodePlan, describeSlot } from "../trip";
+import { decodePlan, describeSlot, kakaoPlaceId, type PinnedPlace } from "../trip";
 import { tx } from "../trip-text";
 import { KakaoMap } from "../_components/KakaoMap";
 import { useLang } from "../_components/LangProvider";
 
 type Place = { name: string; address: string; phone: string; url: string; lat: number; lng: number };
-type Stop = { slot: number; place: Place | null };
+type Stop = { slot: number; place: Place | null; pinned?: boolean };
 type Leg = { km: number; min: number; mode: "walk" | "car" } | null;
 type DayMap = { stops: Stop[]; legs: Leg[] };
 
@@ -15,7 +15,14 @@ type DayMap = { stops: Stop[]; legs: Leg[] };
  * "🗺️ 지도와 동선 보기". 하루씩 칸마다 실제 장소를 찾아 번호를 찍고 순서대로 잇는다.
  * 누를 때만 찾아서, 보지 않는 사람 때문에 카카오 검색 한도를 쓰지 않게 한다.
  */
-export function PlanMap({ code }: { code: string }) {
+export function PlanMap({
+  code,
+  onPin,
+}: {
+  code: string;
+  /** 고칠 수 있는 화면(여행 룰렛)에서만 준다. 칸 순서와 정한 가게(null 이면 해제)를 받는다. */
+  onPin?: (slot: number, place: PinnedPlace | null) => void;
+}) {
   const { lang } = useLang();
   const plan = useMemo(() => decodePlan(code), [code]);
   const [open, setOpen] = useState(false);
@@ -112,9 +119,27 @@ export function PlanMap({ code }: { code: string }) {
                           →{" "}
                           <a href={s.place.url} target="_blank" rel="noopener noreferrer" className="text-bulb underline underline-offset-2">
                             {s.place.name}
-                          </a>{" "}
-                          · {s.place.address}
+                          </a>
+                          {s.place.address && ` · ${s.place.address}`}
                           {s.place.phone && ` · ${s.place.phone}`}
+                          {s.pinned && <span className="ml-1 rounded bg-bulb/20 px-1 text-bulb">{tx(lang, "pinDone")}</span>}
+                          {onPin && s.pinned && (
+                            <button type="button" onClick={() => onPin(s.slot, null)} className="ml-2 underline underline-offset-2">
+                              {tx(lang, "pinClear")}
+                            </button>
+                          )}
+                          {onPin && !s.pinned && kakaoPlaceId(s.place.url) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const p = s.place!;
+                                onPin(s.slot, { name: p.name, lat: p.lat, lng: p.lng, id: kakaoPlaceId(p.url)! });
+                              }}
+                              className="mt-1 block rounded-full bg-bulb/15 px-2.5 py-1 font-semibold text-bulb hover:bg-bulb/25"
+                            >
+                              {tx(lang, "pinThis")}
+                            </button>
+                          )}
                         </span>
                       ) : (
                         <span className="block text-xs text-chalk/50">{tx(lang, "mapNone")}</span>

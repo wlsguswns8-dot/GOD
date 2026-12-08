@@ -94,25 +94,34 @@ function cardsFor(withMenu: boolean) {
 export function ModePicker({ onPick, withMenu = false }: { onPick: (mode: HomeMode) => void; withMenu?: boolean }) {
   const { t } = useLang();
   const cards = cardsFor(withMenu);
+  const wide = cards.length === 3;
   return (
-    <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl lg:max-w-4xl">
-      <h2 className="text-center font-display text-2xl text-chalk drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
+    <section className="relative z-10 mx-4 mt-4 w-[calc(100%-2rem)] max-w-xl sm:mt-5 lg:max-w-4xl">
+      <h2 className="text-center font-display text-xl sm:text-2xl text-chalk drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
         {t("home.pick")}
       </h2>
-      <div className={`mt-4 grid gap-4 ${cards.length === 3 ? "md:grid-cols-3" : "sm:grid-cols-2"}`}>
+      {/* 휴대폰에서는 카드를 가로로 눕혀 세 장이 한 화면에 들어오게 하고, 넓은 화면에서는 세로 카드로 세운다. */}
+      <div className={`mt-3 grid gap-3 sm:mt-4 sm:gap-4 ${wide ? "md:grid-cols-3" : "sm:grid-cols-2"}`}>
         {cards.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => onPick(c.id)}
-            className={`group flex flex-col items-center rounded-[28px] px-5 py-7 text-center transition hover:-translate-y-1 sm:py-9 ${c.box}`}
+            className={`group flex items-center gap-4 rounded-[24px] px-4 py-4 text-left transition hover:-translate-y-1 ${wide ? "md:flex-col md:gap-0 md:rounded-[28px] md:px-5 md:py-9 md:text-center" : "sm:flex-col sm:gap-0 sm:rounded-[28px] sm:px-5 sm:py-9 sm:text-center"} ${c.box}`}
           >
-            <span className="text-5xl" aria-hidden>
+            <span className={`shrink-0 text-4xl ${wide ? "md:text-5xl" : "sm:text-5xl"}`} aria-hidden>
               {c.emoji}
             </span>
-            <span className="mt-3 font-display text-3xl">{t(c.title)}</span>
-            <span className={`mt-2 text-sm leading-6 break-keep ${c.text}`}>{t(c.desc)}</span>
-            <span className="mt-auto pt-5">
+            <span className={`flex min-w-0 flex-1 flex-col ${wide ? "md:items-center" : "sm:items-center"}`}>
+              <span className={`font-display text-2xl ${wide ? "md:mt-3 md:text-3xl" : "sm:mt-3 sm:text-3xl"}`}>{t(c.title)}</span>
+              <span className={`mt-1 line-clamp-2 text-[13px] leading-5 break-keep ${wide ? "md:mt-2 md:line-clamp-none md:text-sm md:leading-6" : "sm:mt-2 sm:line-clamp-none sm:text-sm sm:leading-6"} ${c.text}`}>
+                {t(c.desc)}
+              </span>
+            </span>
+            <span aria-hidden className={`shrink-0 text-2xl opacity-70 ${wide ? "md:hidden" : "sm:hidden"}`}>
+              ›
+            </span>
+            <span className={`mt-auto hidden pt-5 ${wide ? "md:block" : "sm:block"}`}>
               <span className={`inline-block rounded-full px-5 py-2 text-sm font-bold transition ${c.go}`}>
                 {t("home.pickGo")}
               </span>

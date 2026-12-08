@@ -802,6 +802,8 @@ const MESSAGES = {
     zh: "从挑选菜单的诀窍到各地美食故事。（文章为韩文）",
   },
   "page.menus": { ko: "🍽️ 메뉴 도감", en: "🍽️ Menu list", ja: "🍽️ メニュー図鑑", zh: "🍽️ 菜单图鉴" },
+  "page.popular": { ko: "🏆 이번 달 인기 순위", en: "🏆 This month's top picks", ja: "🏆 今月の人気ランキング", zh: "🏆 本月人气排行" },
+  "page.dex": { ko: "📒 먹어본 메뉴 도감", en: "📒 My food log", ja: "📒 食べたもの図鑑", zh: "📒 我吃过的美食图鉴" },
   "page.menusDesc": {
     ko: "룰렛에 들어 있는 메뉴 {n}가지를 종류별로 모았어요. 가격은 1인 기준 예상 금액이에요.",
     en: "All {n} menus in the roulette, by type. Prices are per-person estimates.",

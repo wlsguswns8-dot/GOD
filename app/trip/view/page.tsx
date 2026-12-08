@@ -3,15 +3,32 @@ import Link from "next/link";
 import { translate } from "../../i18n";
 import { getLang } from "../../_lib/lang";
 import { BoardShell } from "../../board/BoardShell";
-import { decodePlan } from "../../trip";
-import { tx } from "../../trip-text";
+import { costBreakdown, decodePlan, findRegion, nightsLabel } from "../../trip";
+import { peopleText, tx } from "../../trip-text";
+import { priceText } from "../../format";
 import { PlanView } from "../PlanView";
 
 // 공유받은 일정은 주소마다 내용이 달라서 검색에는 올리지 않는다.
-export const metadata: Metadata = {
-  title: "공유된 여행 일정",
-  robots: { index: false, follow: true },
-};
+// 카카오톡 미리보기에는 "부산 1박 2일 · 2명 56만 원"처럼 일정 내용과 그림이 나온다.
+export async function generateMetadata({ searchParams }: PageProps<"/trip/view">): Promise<Metadata> {
+  const params = await searchParams;
+  const code = typeof params.p === "string" ? params.p : "";
+  const plan = code ? decodePlan(code) : null;
+  const site = translate("ko", "site.name");
+  if (!plan) return { title: "공유된 여행 일정", robots: { index: false, follow: true } };
+  const region = findRegion(plan.region);
+  const cost = costBreakdown(plan);
+  const title = `🗺️ ${region?.name.ko ?? plan.region} ${nightsLabel(plan.nights, "ko")} 여행 일정 | ${site}`;
+  const description = `${peopleText(plan, "ko")} · 예상 경비 ${priceText(cost.total, "ko")} (${cost.people}명). 친구가 짠 여행 일정이에요. 칸마다 👍👎로 의견을 남겨 주세요!`;
+  const image = `/trip/img?p=${code}`;
+  return {
+    title,
+    description,
+    robots: { index: false, follow: true },
+    openGraph: { title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
 
 /** 링크로 받은 여행 일정을 보여준다. 고치려면 여행 룰렛 화면으로 넘어간다. */
 export default async function TripViewPage({ searchParams }: PageProps<"/trip/view">) {

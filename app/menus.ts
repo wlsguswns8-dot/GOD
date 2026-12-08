@@ -3,7 +3,7 @@ import { MENU_ZH } from "./menus-zh";
 
 export type Category = "한식" | "중식" | "양식" | "일식" | "패스트푸드" | "분식" | "아시안" | "디저트";
 
-export type Situation = "아침" | "점심" | "저녁" | "야식" | "혼밥" | "친구와 먹기" | "데이트";
+export type Situation = "아침" | "점심" | "저녁" | "야식" | "혼밥" | "친구와 먹기" | "데이트" | "해장" | "다이어트" | "회식";
 
 export type PriceRange = "under10k" | "10to20k" | "20to30k" | "any";
 
@@ -83,6 +83,9 @@ export const SITUATIONS: { id: Situation; emoji: string; label: L10n }[] = [
   { id: "혼밥", emoji: "🙋", label: { ko: "혼밥", en: "Eating alone", ja: "ひとりご飯", zh: "一人食" } },
   { id: "친구와 먹기", emoji: "👯", label: { ko: "친구와 먹기", en: "With friends", ja: "友達と", zh: "和朋友一起" } },
   { id: "데이트", emoji: "💕", label: { ko: "데이트", en: "Date", ja: "デート", zh: "约会" } },
+  { id: "해장", emoji: "🥣", label: { ko: "해장", en: "Hangover cure", ja: "二日酔い", zh: "解酒" } },
+  { id: "다이어트", emoji: "🥗", label: { ko: "다이어트", en: "Light & healthy", ja: "ダイエット", zh: "减脂" } },
+  { id: "회식", emoji: "🍻", label: { ko: "회식", en: "Team dinner", ja: "会食", zh: "聚餐" } },
 ];
 
 // 상황 코드: A 아침, L 점심, D 저녁, N 야식, S 혼밥, F 친구와 먹기, C 데이트
@@ -97,6 +100,22 @@ const CODE: Record<string, Situation> = {
 };
 
 type Row = [ko: string, en: string, ja: string, price: number, codes: string];
+
+/** 나중에 생긴 상황. 메뉴 줄마다 코드를 붙이는 대신 이름으로 묶는다. */
+const EXTRA_SITUATIONS: [Situation, Set<string>][] = [
+  [
+    "해장",
+    new Set(["뼈해장국", "선지해장국", "황태해장국", "콩나물국밥", "돼지국밥", "순대국", "소머리국밥", "북엇국", "육개장", "감자탕", "알탕", "매운탕", "짬뽕", "굴짬뽕", "고추짬뽕", "짬뽕밥", "쌀국수", "양지 쌀국수", "라면", "칼국수", "바지락칼국수", "갈비탕", "설렁탕", "곰탕", "물냉면", "밀면", "우육면", "똠얌꿍", "마라탕", "국물떡볶이", "닭곰탕", "김치찌개", "순두부찌개", "동태찌개", "만둣국", "어묵탕"]),
+  ],
+  [
+    "다이어트",
+    new Set(["시저 샐러드", "콥 샐러드", "리코타 샐러드", "월남쌈", "연어초밥", "광어초밥", "모둠초밥", "사시미", "회덮밥", "연어덮밥", "물회", "산채비빔밥", "보리밥 정식", "쌈밥 정식", "생선구이 정식", "고등어구이", "닭백숙", "삼계탕", "샤브샤브", "냉모밀", "자루소바", "막국수", "콩국수", "청국장", "된장찌개", "수육", "탄두리 치킨", "후무스 플레이트", "팔라펠", "쏨땀", "연어 스테이크", "치킨 스테이크", "오믈렛", "백반", "전복죽", "김밥"]),
+  ],
+  [
+    "회식",
+    new Set(["삼겹살", "목살구이", "항정살", "돼지갈비", "LA갈비", "소갈비찜", "한우 구이", "차돌박이", "갈비살구이", "우삼겹", "곱창구이", "막창구이", "대창구이", "곱창전골", "낙곱새", "모둠회", "조개구이", "꼼장어구이", "민물장어구이", "보쌈", "족발", "닭갈비", "닭볶음탕", "아귀찜", "해물찜", "해물탕", "오리주물럭", "쭈삼", "양꼬치", "훠궈", "샤브샤브", "중식 코스요리", "한정식 코스", "이자카야 안주 세트", "후라이드 치킨", "양념치킨", "해물파전", "스키야키", "오마카세", "탕수육", "피자", "마라샹궈"]),
+  ],
+];
 
 const RAW: Record<Category, Row[]> = {
   한식: [
@@ -498,7 +517,7 @@ export const MENUS: Menu[] = CATEGORIES.flatMap((category) =>
     category,
     price,
     emoji: CATEGORY_EMOJI[category],
-    situations: [...codes].map((c) => CODE[c]),
+    situations: [...[...codes].map((c) => CODE[c]), ...EXTRA_SITUATIONS.filter(([, names]) => names.has(ko)).map(([s]) => s)],
   })),
 );
 

@@ -48,6 +48,12 @@ export async function HomeExplore() {
           <Link href="/regions" className={pill}>
             {t("page.regions")}
           </Link>
+          <Link href="/popular" className={pill}>
+            {t("page.popular")}
+          </Link>
+          <Link href="/dex" className={pill}>
+            {t("page.dex")}
+          </Link>
         </nav>
 
         {/* 접혀 있어도 글 목록은 HTML 에 남아 검색엔진이 읽는다. */}

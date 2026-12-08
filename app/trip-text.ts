@@ -199,6 +199,16 @@ const TX = {
     ja: "各項目にカカオマップで最も合う実際の場所を1つずつ選び、順番につなぎました。移動時間は直線距離からの目安です。場所名を押すと営業時間や価格を確認できます。",
     zh: "每一项都从Kakao地图中选出最匹配的实际地点并按顺序连接。移动时间按直线距离估算，可能与实际不同。点击地点可查看营业时间和价格。",
   },
+  pinThis: { ko: "📌 이 가게로 정하기", en: "📌 Pick this place", ja: "📌 この店に決める", zh: "📌 就选这家" },
+  pinDone: { ko: "📌 확정", en: "📌 Picked", ja: "📌 決定", zh: "📌 已选" },
+  pinClear: { ko: "다시 고르기", en: "Undo", ja: "選び直す", zh: "重新选" },
+  imgSave: { ko: "🖼️ 일정표 이미지 저장", en: "🖼️ Save as image", ja: "🖼️ 画像で保存", zh: "🖼️ 保存为图片" },
+  imgNote: {
+    ko: "인스타 스토리·카톡 단톡방에 올리기 좋은 세로 이미지예요.",
+    en: "A tall image for stories and group chats.",
+    ja: "ストーリーやグループチャット向けの縦長画像です。",
+    zh: "适合发朋友圈和群聊的竖版图片。",
+  },
 
   voteTitle: { ko: "👍 친구들 의견", en: "👍 Friends' votes", ja: "👍 友だちの意見", zh: "👍 朋友的意见" },
   voteHelp: {

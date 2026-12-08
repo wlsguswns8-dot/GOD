@@ -23,7 +23,7 @@ export function CostSummary({ plan, lang }: { plan: Plan; lang: Lang }) {
       ? `✈️ ${t("moveFlight")}${plan.move === "car" ? ` + ${t("rentalCar")}` : ""}`
       : t(plan.move === "car" ? "moveCar" : "moveTransit");
     rows.push({
-      icon: plan.move === "car" ? "🚗" : "🚆",
+      icon: c.transport.flight ? "✈️" : plan.move === "car" ? "🚗" : "🚆",
       label: t("sumMove"),
       total: c.transport.total,
       per: c.transport.perAdult,

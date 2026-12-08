@@ -25,6 +25,7 @@ import { useLang } from "./LangProvider";
 import { AvoidPanel, AvoidThis, useAvoid } from "./AvoidFoods";
 import { RecentPicks, rememberPick } from "./RecentPicks";
 import { NearbyPlaces } from "./NearbyPlaces";
+import { DexButton } from "./FoodDex";
 
 /** 못 먹는 음식을 빼고도 먹을 게 남는 지역만. 다 빠지면 원래 목록을 쓴다. */
 function allowedRegions(list: Region[], avoid: Avoid) {
@@ -368,6 +369,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                 </Link>
                 <NearbyPlaces key={`${pick.region.id}-${pick.food.name.ko}-${pick.missionId}`} query={`${pick.region.id} ${pick.food.name.ko}`} />
                 {!pick.daily && <AvoidThis name={pick.food.name.ko} className="mt-2 text-zinc-300" />}
+                <DexButton regionId={pick.region.id} foodKo={pick.food.name.ko} />
                 <Link
                   href={`/trip?region=${encodeURIComponent(pick.region.id)}`}
                   className="mt-3 inline-block rounded-full bg-bulb px-4 py-2 text-sm font-bold text-night transition hover:brightness-110"

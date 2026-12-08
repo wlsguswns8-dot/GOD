@@ -19,6 +19,8 @@ export async function generateMetadata({ params }: PageProps<"/trip/board/[id]">
     title: `${post.title} | ${translate(lang, "site.name")}`,
     description: post.content.slice(0, 120) || `${region?.name.ko ?? post.region} ${nightsLabel(post.nights, "ko")} 여행 일정`,
     alternates: { canonical: `/trip/board/${post.id}` },
+    openGraph: { title: post.title, images: [{ url: `/trip/img?p=${post.code}`, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title: post.title, images: [`/trip/img?p=${post.code}`] },
     // 글이 짧거나 게시판 글이 아직 적으면 검색에 올리지 않는다.
     robots: indexable && post.content.length >= TRIP_INDEX_MIN_CHARS ? undefined : { index: false, follow: true },
   };
