@@ -57,7 +57,7 @@ export function PlanMap({
         onClick={() => setOpen(true)}
         className="mt-5 w-full rounded-2xl border-2 border-bulb/60 px-4 py-3 font-semibold text-bulb transition hover:bg-bulb/10"
       >
-        {tx(lang, "mapOpen")}
+        {tx(lang, onPin ? "mapOpenPin" : "mapOpen")}
       </button>
     );
   }

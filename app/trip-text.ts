@@ -186,6 +186,7 @@ const TX = {
     zh: "交通费按距离估算：自驾按每车4人分摊油费和过路费，火车·大巴按平均票价。",
   },
   mapOpen: { ko: "🗺️ 지도와 동선 보기", en: "🗺️ Map & route", ja: "🗺️ 地図と動線を見る", zh: "🗺️ 查看地图和路线" },
+  mapOpenPin: { ko: "🗺️ 지도 보고 📌 가게 정하기", en: "🗺️ Map & 📌 pick places", ja: "🗺️ 地図を見て📌お店を決める", zh: "🗺️ 看地图 📌 选店" },
   mapTitle: { ko: "🗺️ 지도와 동선", en: "🗺️ Map & route", ja: "🗺️ 地図と動線", zh: "🗺️ 地图和路线" },
   mapClose: { ko: "접기", en: "Close", ja: "閉じる", zh: "收起" },
   mapLoading: { ko: "실제 장소를 찾는 중…", en: "Finding real places…", ja: "実際の場所を探しています…", zh: "正在查找实际地点…" },
