@@ -19,7 +19,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/trip/view">
   const region = findRegion(plan.region);
   const cost = costBreakdown(plan);
   const title = `🗺️ ${region?.name.ko ?? plan.region} ${nightsLabel(plan.nights, "ko")} 여행 일정 | ${site}`;
-  const description = `${peopleText(plan, "ko")} · 예상 경비 ${priceText(cost.total, "ko")} (${cost.people}명). 친구가 짠 여행 일정이에요. 칸마다 👍👎로 의견을 남겨 주세요!`;
+  const description = `${peopleText(plan, "ko")} · 예상 경비 ${priceText(cost.total, "ko")}. 친구가 짠 여행 일정이에요. 칸마다 👍👎로 의견을 남겨 주세요!`;
   const image = `/trip/img?p=${code}`;
   return {
     title,
