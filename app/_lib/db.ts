@@ -173,6 +173,20 @@ function ensureSchema(sql: Sql) {
         updated_at timestamptz not null default now()
       )`;
     await sql`create index if not exists trips_user on trips (user_id, updated_at desc)`;
+    // 여행 룰렛 게시판. 지역과 박 수는 목록에서 걸러 보려고 따로 둔다.
+    await sql`
+      create table if not exists trip_posts (
+        id serial primary key,
+        user_id integer not null references users(id) on delete cascade,
+        code text not null,
+        title text not null,
+        content text not null default '',
+        region text not null,
+        nights integer not null,
+        created_at timestamptz not null default now()
+      )`;
+    await sql`create index if not exists trip_posts_created on trip_posts (created_at desc)`;
+    await sql`create index if not exists trip_posts_region on trip_posts (region, created_at desc)`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;

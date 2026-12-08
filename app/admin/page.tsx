@@ -10,6 +10,7 @@ import { AdminLogin } from "./AdminLogin";
 import { DeleteUserButton } from "./DeleteUserButton";
 import { PostButtons } from "./PostButtons";
 import { InquiryAnswer } from "./InquiryAnswer";
+import { DeleteTripPost } from "../trip/board/DeleteTripPost";
 import { foodInfo, regionLabel } from "../board";
 
 export const metadata: Metadata = {
@@ -73,6 +74,7 @@ type PostRow = {
   nickname: string;
   reports: number;
 };
+type TripPostRow = { id: number; title: string; region: string; created_at: Date; username: string; nickname: string };
 type LogRow = { id: number; at: Date; username: string; nickname: string | null; action: string };
 type RollRow = {
   id: number;
@@ -128,6 +130,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   // 답을 기다리는 문의 수. 목록 상한과 상관없이 전부 센다.
   const [{ waiting }] = await sql<{ waiting: number }[]>`
     select count(*)::int as waiting from inquiries where answer is null`;
+  const tripPosts = await sql<TripPostRow[]>`
+    select t.id, t.title, t.region, t.created_at, u.username, u.nickname
+    from trip_posts t join users u on u.id = t.user_id
+    order by t.created_at desc limit ${POST_LIMIT}`;
 
   // 숨긴 글과 신고가 많은 글을 먼저 보여준다.
   const posts = await sql<PostRow[]>`
@@ -308,6 +314,50 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </div>
           </section>
         )}
+
+        <section id="trip-posts" className={card}>
+          <h2 className="text-lg font-bold">🗺️ 여행 룰렛 게시판</h2>
+          <p className="mt-1 text-xs text-zinc-500">최근 {POST_LIMIT}건. 장난·광고 글은 삭제하세요.</p>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-zinc-100">
+                <tr>
+                  <th className={th}>제목</th>
+                  <th className={th}>지역</th>
+                  <th className={th}>작성자</th>
+                  <th className={th}>올린 날</th>
+                  <th className={th} />
+                </tr>
+              </thead>
+              <tbody>
+                {tripPosts.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-zinc-500">
+                      아직 올라온 여행 일정이 없어요.
+                    </td>
+                  </tr>
+                )}
+                {tripPosts.map((p) => (
+                  <tr key={p.id} className="border-b border-zinc-50">
+                    <td className={`${td} font-semibold`}>
+                      <a href={`/trip/board/${p.id}`} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        {p.title}
+                      </a>
+                    </td>
+                    <td className={td}>{p.region}</td>
+                    <td className={td}>
+                      {p.nickname} <span className="text-zinc-400">({p.username})</span>
+                    </td>
+                    <td className={td}>{formatTime(p.created_at)}</td>
+                    <td className={`${td} text-right`}>
+                      <DeleteTripPost id={p.id} back="admin" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className={card}>
           <h2 className="text-lg font-bold">📸 인증 게시판</h2>

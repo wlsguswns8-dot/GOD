@@ -13,12 +13,14 @@ export function TripCard({ today }: { today: string }) {
       <h2 className="text-center font-display text-2xl">{tx(lang, "title")}</h2>
       <p className="mt-1 text-center text-sm break-keep text-chalk/75">{tx(lang, "homeLead")}</p>
       <TripPlanner compact today={today} loggedIn={false} initialTrips={[]} />
-      <Link
-        href="/trip"
-        className="mt-5 block text-center text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk"
-      >
-        {tx(lang, "openFull")} →
-      </Link>
+      <div className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+        <Link href="/trip/board" className="font-semibold text-bulb underline underline-offset-4">
+          🗺️ {tx(lang, "boardLink")}
+        </Link>
+        <Link href="/trip" className="text-chalk/60 underline underline-offset-4 hover:text-chalk">
+          {tx(lang, "openFull")} →
+        </Link>
+      </div>
     </section>
   );
 }

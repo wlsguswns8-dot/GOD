@@ -4,6 +4,7 @@ import { REGIONS } from "./regions";
 import { REGION_GUIDES_UPDATED } from "./region-guides";
 import { SITE_URL } from "./site";
 import { boardIndexable } from "./_lib/board-data";
+import { tripBoardIndexable } from "./_lib/trip-board";
 
 // 게시판을 넣을지는 글 수로 정하니 한 시간마다 다시 만든다.
 export const revalidate = 3600;
@@ -18,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   // 글이 적은 게시판은 noindex 로 두므로 사이트맵에서도 뺀다.
-  const withBoard = await boardIndexable();
+  const [withBoard, withTripBoard] = await Promise.all([boardIndexable(), tripBoardIndexable()]);
 
   return [
     page("", "daily", 1),
@@ -30,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     page("/trip", "weekly", 0.9),
+    ...(withTripBoard ? [page("/trip/board", "daily", 0.7)] : []),
     page("/regions", "weekly", 0.8),
     ...REGIONS.map((r) => ({
       url: `${SITE_URL}/regions/${r.slug}`,

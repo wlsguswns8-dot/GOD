@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { kstDay } from "../regions";
 import { translate } from "../i18n";
 import { getLang } from "../_lib/lang";
@@ -35,16 +36,29 @@ export default async function TripPage({ searchParams }: PageProps<"/trip">) {
     <BoardShell back={{ href: "/", label: `← ${translate(lang, "nav.home")}` }}>
       <h2 className="mt-3 font-display text-3xl">{tx(lang, "title")}</h2>
       <p className="mt-1 font-hand text-2xl leading-tight break-keep text-bulb">{tx(lang, "lead")}</p>
+      <Link href="/trip/board" className="mt-2 inline-block text-sm font-semibold text-bulb underline underline-offset-4">
+        🗺️ {tx(lang, "boardLink")} →
+      </Link>
       <TripPlanner today={kstDay()} loggedIn={loggedIn} initialTrips={trips} initialCode={code} />
 
       {/* 처음 온 사람과 검색엔진을 위한 사용 설명. 화면을 쓰는 데는 없어도 된다. */}
       <section lang="ko" className="mt-10 border-t border-chalk/15 pt-6 text-sm leading-7 text-chalk/75 break-keep">
         <h3 className="font-display text-xl text-chalk">여행 룰렛은 이렇게 써요</h3>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>당일치기부터 3박 4일까지 기간과 출발일, 인원, 연령대, 예산을 고릅니다. 1박 이상이면 숙소와 캠핑 중 잘 곳도 고릅니다.</li>
-          <li>연령대마다 다른 핫플레이스가 나옵니다. 10대는 놀이공원·방탈출, 20대는 팝업스토어·루프탑, 30대는 소품샵·복합문화공간, 40대 이상은 케이블카·드라이브 코스 같은 곳입니다. <li>당일치기부터 3박 4일까지 기간과 출발일, 인원, 예산을 고릅니다. 1박 이상이면 숙소와 캠핑 중 잘 곳도 고릅니다.</li>lsquo;아이와 함께<li>당일치기부터 3박 4일까지 기간과 출발일, 인원, 예산을 고릅니다. 1박 이상이면 숙소와 캠핑 중 잘 곳도 고릅니다.</li>rsquo;를 켜면 키즈카페·동물원·아쿠아리움이 들어가고 늦은 밤 일정과 아이와 묵기 어려운 숙소는 빠집니다.</li>
+          <li>당일치기부터 3박 4일까지 기간과 출발일, 연령대, 인원, 예산을 고릅니다.</li>
+          <li>
+            연령대마다 다른 핫플레이스가 나옵니다. 10대는 놀이공원·방탈출, 20대는 팝업스토어·루프탑, 30대는 소품샵·복합문화공간, 40대
+            이상은 케이블카·드라이브 코스 같은 곳입니다.
+          </li>
+          <li>
+            &lsquo;아이와 함께&rsquo;를 켜면 어른과 아이 수를 따로 적고 아이마다 나이를 고릅니다. 어린아이는 키즈카페·동물원, 큰 아이는
+            과학관·워터파크처럼 나이에 맞는 곳이 나오고, 늦은 밤 일정과 아이와 묵기 어려운 숙소는 빠집니다. 아이 요금도 나이에 맞춰 계산합니다.
+          </li>
           <li>17개 시·도가 담긴 룰렛을 돌려 갈 곳을 정합니다. 가고 싶은 곳이 있으면 직접 골라도 됩니다.</li>
-          <li>관광명소, 자연경관, 문화시설, 액티비티 같은 할 일을 룰렛으로 정하고, 호텔·펜션·게스트하우스나 캠핑장·글램핑·차박 같은 잘 곳을 정합니다.</li>
+          <li>
+            관광명소, 자연경관, 문화시설, 액티비티 같은 할 일을 룰렛으로 정하고, 1박 이상이면 호텔·펜션·게스트하우스와 캠핑장·글램핑·차박을
+            섞은 룰렛으로 잘 곳을 정합니다.
+          </li>
           <li>마지막으로 그 지역 대표 음식이나 고른 종류의 메뉴로 음식 룰렛을 돌립니다.</li>
           <li>룰렛 결과로 날짜별 일정표가 시간순으로 채워집니다. 칸마다 다시 뽑기, 순서 바꾸기, 머무는 시간 바꾸기, 빼기와 넣기가 됩니다.</li>
         </ol>
@@ -54,7 +68,7 @@ export default async function TripPage({ searchParams }: PageProps<"/trip">) {
           수 있습니다.
         </p>
         <p className="mt-3">
-          완성한 일정은 링크로 복사해 같이 가는 사람에게 보낼 수 있고, 로그인하면 &lsquo;내 여행&rsquo;에 저장해 두었다가 다시 열어 고칠 수 있습니다.
+          완성한 일정은 링크로 복사해 같이 가는 사람에게 보낼 수 있고, 로그인하면 &lsquo;내 여행&rsquo;에 저장해 두었다가 다시 열어 고칠 수 있습니다. 다른 사람에게 보여 주고 싶은 일정은 여행 룰렛 게시판에 올릴 수 있습니다.
         </p>
       </section>
     </BoardShell>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
@@ -29,6 +29,10 @@ import {
   planCost,
   planTitle,
   rollPick,
+  partyFromCount,
+  groupTotal,
+  MAX_KID_AGE,
+  MAX_PEOPLE,
   settingsOf,
   sightPick,
   slotTimes,
@@ -38,8 +42,9 @@ import {
   type Slot,
   type SlotKind,
 } from "../trip";
-import { KIND_LABEL, tx, type TripTextKey } from "../trip-text";
+import { KIND_LABEL, peopleText, tx, type TripTextKey } from "../trip-text";
 import { deleteTrip, saveTrip } from "../_actions/trips";
+import { createTripPost } from "../_actions/trip-board";
 import type { SavedTrip } from "../_lib/trips";
 import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
@@ -50,6 +55,10 @@ type WheelItem = { key: string; label: L10n; emoji: string };
 
 /** 음식 룰렛 칸 수. 메뉴가 많으면 이만큼만 뽑아 올린다. */
 const FOOD_WHEEL_MAX = 10;
+/** 아이를 처음 넣을 때의 나이 */
+const DEFAULT_KID_AGE = 5;
+/** 로그인하러 가기 전에 짠 일정을 잠깐 남겨 두는 곳 */
+const DRAFT_KEY = "trip-draft";
 
 function shuffle<T>(list: T[]) {
   const a = [...list];
@@ -84,7 +93,7 @@ export function TripPlanner({
   const [settings, setSettings] = useState<PlanSettings>(() =>
     startPlan
       ? settingsOf(startPlan)
-      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false },
+      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false, adults: 2, kidAges: [] },
   );
   const [stage, setStage] = useState<Stage>(startPlan ? "plan" : "setup");
   const [plan, setPlan] = useState<Plan | null>(startPlan);
@@ -106,8 +115,85 @@ export function TripPlanner({
   const [savedId, setSavedId] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [postTitle, setPostTitle] = useState("");
+  const [postBody, setPostBody] = useState("");
+
+  // 로그인하러 가기 전에 짠 일정이 있으면 돌아와서 이어서 쓴다. 공유 링크로 들어왔으면 그 일정이 먼저다.
+  useEffect(() => {
+    if (compact || initialCode) return;
+    let draft: Plan | null = null;
+    try {
+      const code = localStorage.getItem(DRAFT_KEY);
+      localStorage.removeItem(DRAFT_KEY);
+      draft = code ? decodePlan(code) : null;
+    } catch {
+      // 저장소를 못 쓰는 브라우저면 이어 쓰기를 건너뛴다.
+    }
+    if (!draft) return;
+    setPlan(draft);
+    setRegion(draft.region);
+    setSettings(settingsOf(draft));
+    setStage("plan");
+    setNote(tx(lang, "draftRestored"));
+    // 처음 한 번만 확인한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** 지금 일정을 브라우저에 남겨 두고 로그인 화면(첫 화면)으로 간다. */
+  function goLogin() {
+    if (plan) {
+      try {
+        localStorage.setItem(DRAFT_KEY, encodePlan(plan));
+      } catch {
+        // 남기지 못해도 로그인은 할 수 있다.
+      }
+    }
+    router.push("/");
+  }
+
+  async function submitPost(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!plan || busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await createTripPost(encodePlan(plan), postTitle, postBody);
+      if (res.ok) router.push(`/trip/board/${res.id}`);
+      else setNote(res.message);
+    } catch {
+      setNote(t("err"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const set = <K extends keyof PlanSettings>(key: K, value: PlanSettings[K]) => setSettings((s) => ({ ...s, [key]: value }));
+
+  /** 아이와 함께면 어른·아이 수로 인원 구간을 맞춘다. 숙소 후보를 고를 때 쓴다. */
+  const withParty = (s: PlanSettings): PlanSettings =>
+    s.kids ? { ...s, party: partyFromCount(s.adults + s.kidAges.length) } : s;
+
+  function toggleKids() {
+    setSettings((s) => {
+      const kids = !s.kids;
+      return withParty({ ...s, kids, kidAges: kids && s.kidAges.length === 0 ? [DEFAULT_KID_AGE] : s.kidAges });
+    });
+  }
+
+  const setAdults = (adults: number) => setSettings((s) => withParty({ ...s, adults }));
+
+  function setKidCount(count: number) {
+    setSettings((s) => {
+      const kidAges =
+        count > s.kidAges.length
+          ? [...s.kidAges, ...Array<number>(count - s.kidAges.length).fill(DEFAULT_KID_AGE)]
+          : s.kidAges.slice(0, count);
+      return withParty({ ...s, kidAges });
+    });
+  }
+
+  const setKidAge = (index: number, age: number) =>
+    setSettings((s) => ({ ...s, kidAges: s.kidAges.map((a, i) => (i === index ? age : a)) }));
 
   /** 단계에 맞는 룰렛 칸을 만든다. */
   function wheelFor(next: Stage, regionId: string | null): WheelItem[] {
@@ -351,16 +437,6 @@ export function TripPlanner({
           </p>
         </div>
         <div>
-          <span className={label}>{t("party")}</span>
-          <div className="flex flex-wrap gap-2">
-            {PARTIES.map((p) => (
-              <button key={p.id} type="button" onClick={() => set("party", p.id)} className={chip(settings.party === p.id)}>
-                {p.label[lang]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
           <span className={label}>{t("age")}</span>
           <div className="flex flex-wrap gap-2">
             {AGES.map((a) => (
@@ -368,12 +444,7 @@ export function TripPlanner({
                 {a.label[lang]}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => set("kids", !settings.kids)}
-              aria-pressed={settings.kids}
-              className={chip(settings.kids)}
-            >
+            <button type="button" onClick={toggleKids} aria-pressed={settings.kids} className={chip(settings.kids)}>
               👶 {t("kids")}
             </button>
           </div>
@@ -386,6 +457,48 @@ export function TripPlanner({
           )}
         </div>
         <div>
+          <span className={label}>{t("party")}</span>
+          {settings.kids ? (
+            <div className="grid gap-3 rounded-2xl bg-black/20 p-3">
+              <Stepper label={t("adults")} value={settings.adults} min={1} max={MAX_PEOPLE - settings.kidAges.length} onChange={setAdults} />
+              <Stepper
+                label={t("children")}
+                value={settings.kidAges.length}
+                min={1}
+                max={Math.min(10, MAX_PEOPLE - settings.adults)}
+                onChange={setKidCount}
+              />
+              <div className="flex flex-wrap gap-2">
+                {settings.kidAges.map((age, i) => (
+                  <label key={i} className="flex items-center gap-1.5 rounded-xl bg-white/10 px-2.5 py-1.5 text-sm">
+                    {t("kidN", { n: i + 1 })}
+                    <select
+                      value={age}
+                      onChange={(e) => setKidAge(i, Number(e.target.value))}
+                      className="h-8 rounded-lg bg-chalk px-1.5 text-night"
+                    >
+                      {Array.from({ length: MAX_KID_AGE + 1 }, (_, a) => (
+                        <option key={a} value={a}>
+                          {t("ageN", { n: a })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-chalk/55 break-keep">{t("kidAgeNote")}</p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {PARTIES.map((p) => (
+                <button key={p.id} type="button" onClick={() => set("party", p.id)} className={chip(settings.party === p.id)}>
+                  {p.label[lang]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div>
           <span className={label}>{t("budget")}</span>
           <div className="flex flex-wrap gap-2">
             {BUDGETS.map((b) => (
@@ -395,19 +508,6 @@ export function TripPlanner({
             ))}
           </div>
         </div>
-        {settings.nights > 0 && (
-          <div>
-            <span className={label}>{t("style")}</span>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => set("style", "lodging")} className={chip(settings.style === "lodging")}>
-                {t("styleLodging")}
-              </button>
-              <button type="button" onClick={() => set("style", "camping")} className={chip(settings.style === "camping")}>
-                {t("styleCamping")}
-              </button>
-            </div>
-          </div>
-        )}
         <div>
           <span className={label}>{t("food")}</span>
           <div className="flex flex-wrap gap-2">
@@ -496,7 +596,7 @@ export function TripPlanner({
   if (!plan) return null;
   const times = slotTimes(plan.slots);
   const perPerson = planCost(plan);
-  const partyCount = PARTIES.find((p) => p.id === plan.party)?.n ?? 1;
+  const group = groupTotal(plan, perPerson);
   const regionInfo = findRegion(plan.region);
 
   return (
@@ -506,7 +606,7 @@ export function TripPlanner({
       </h3>
       <p className="mt-1 text-sm text-chalk/70">
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} ·{" "}
-        {PARTIES.find((p) => p.id === plan.party)?.label[lang]}
+        {peopleText(plan, lang)}
       </p>
       <p className="mt-2 text-xs text-chalk/55">{t("mapHint")}</p>
 
@@ -607,25 +707,64 @@ export function TripPlanner({
         <p className="font-semibold">
           {t("cost")}: <span className="font-display text-2xl text-bulb">{priceText(perPerson, lang)}</span>
         </p>
-        {(plan.party === "two" || plan.party === "small") && (
-          <p className="text-sm text-chalk/75">{t("costTotal", { n: partyCount, sum: priceText(perPerson * partyCount, lang) })}</p>
+        {group.people > 1 && (plan.kids || plan.party === "two" || plan.party === "small") && (
+          <p className="text-sm text-chalk/75">{t("costTotal", { n: group.people, sum: priceText(group.total, lang) })}</p>
         )}
+        {plan.kids && <p className="text-xs text-chalk/55">{t("kidCostNote")}</p>}
         <p className="mt-1 text-xs text-chalk/55">{t("costNote")}</p>
       </section>
 
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+      <section className="mt-6 rounded-2xl bg-black/25 p-4">
+        <h4 className="font-display text-xl">{t("post")}</h4>
         {loggedIn ? (
-          <button type="button" onClick={save} disabled={busy} className={primary}>
-            {t("save")}
-          </button>
+          <form onSubmit={submitPost} className="mt-3 grid gap-2">
+            <input
+              value={postTitle}
+              onChange={(e) => setPostTitle(e.target.value)}
+              maxLength={60}
+              placeholder={planTitle(plan, lang)}
+              aria-label={t("postTitle")}
+              className="h-11 rounded-xl bg-chalk px-3 text-sm text-night outline-none placeholder:text-night/45 focus:ring-2 focus:ring-bulb"
+            />
+            <textarea
+              value={postBody}
+              onChange={(e) => setPostBody(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder={t("postPlaceholder")}
+              aria-label={t("postBody")}
+              className="resize-y rounded-xl bg-chalk px-3 py-2.5 text-sm text-night outline-none placeholder:text-night/45 focus:ring-2 focus:ring-bulb"
+            />
+            <button type="submit" disabled={busy} className={`${primary} justify-self-end`}>
+              {t("postSubmit")}
+            </button>
+          </form>
         ) : (
-          <Link href="/" className="rounded-2xl bg-white/10 px-5 py-3 text-sm font-semibold hover:bg-white/15">
-            {t("saveLogin")} →
-          </Link>
+          <div className="mt-2">
+            <p className="text-sm text-chalk/70">{t("postLogin")}</p>
+            <button
+              type="button"
+              onClick={goLogin}
+              className="mt-2 rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-semibold hover:bg-white/15"
+            >
+              {t("postLoginGo")} →
+            </button>
+          </div>
+        )}
+      </section>
+
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+        {loggedIn && (
+          <button type="button" onClick={save} disabled={busy} className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15">
+            💾 {t("save")}
+          </button>
         )}
         <button type="button" onClick={copyLink} className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15">
           🔗 {t("share")}
         </button>
+        <Link href="/trip/board" className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15">
+          🗺️ {t("boardLink")}
+        </Link>
       </div>
       {note && (
         <p className="mt-3 text-center text-sm text-bulb" role="status">
@@ -664,5 +803,39 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+/** − 숫자 + 로 사람 수를 고른다. */
+function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const button =
+    "flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg font-bold hover:bg-white/20 disabled:opacity-30";
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm font-semibold">{label}</span>
+      <span className="flex items-center gap-3">
+        <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={`${label} −`} className={button}>
+          −
+        </button>
+        <span className="w-6 text-center font-display text-xl" aria-live="polite">
+          {value}
+        </span>
+        <button type="button" onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={`${label} +`} className={button}>
+          +
+        </button>
+      </span>
+    </div>
   );
 }

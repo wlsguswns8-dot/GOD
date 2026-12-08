@@ -1,5 +1,5 @@
 import type { L10n, Lang } from "./i18n";
-import type { SlotKind } from "./trip";
+import { PARTIES, type Plan, type SlotKind } from "./trip";
 
 /** 여행 룰렛 화면 문구. 이 기능에서만 쓰므로 i18n.ts 대신 여기에 모아 둔다. */
 const TX = {
@@ -34,6 +34,57 @@ const TX = {
     zh: "已加入儿童咖啡馆、动物园、水族馆等，并去掉夜景、汽车旅馆、青年旅舍和车中泊。",
   },
   openFull: { ko: "큰 화면으로 보기 · 내 여행", en: "Open full page · My trips", ja: "大きな画面で見る・マイ旅行", zh: "全屏查看 · 我的旅行" },
+  adults: { ko: "어른", en: "Adults", ja: "大人", zh: "成人" },
+  children: { ko: "아이", en: "Kids", ja: "子ども", zh: "儿童" },
+  kidN: { ko: "아이 {n}", en: "Kid {n}", ja: "子ども{n}", zh: "孩子{n}" },
+  ageN: { ko: "만 {n}세", en: "{n} yrs", ja: "{n}歳", zh: "{n}岁" },
+  kidAgeNote: {
+    ko: "아이 나이에 맞춰 키즈카페·동물원(어린아이)이나 과학관·워터파크(큰 아이)를 넣고, 7살보다 어린 아이가 있으면 짚라인 같은 액티비티는 빼요.",
+    en: "We match places to each kid's age: kids cafes and zoos for little ones, science museums and water parks for older kids. Activities like ziplines are skipped if a kid is under 7.",
+    ja: "子どもの年齢に合わせて、小さい子はキッズカフェや動物園、大きい子は科学館やウォーターパークを入れます。7歳未満がいればジップラインなどは外します。",
+    zh: "按孩子年龄推荐：小孩去儿童咖啡馆、动物园，大孩子去科学馆、水上乐园。有7岁以下孩子时不安排滑索等项目。",
+  },
+  kidCostNote: {
+    ko: "아이 요금은 만 4세 미만 무료, 13세 미만 절반으로 잡았어요.",
+    en: "Kids under 4 are counted free, under 13 at half price.",
+    ja: "子ども料金は4歳未満無料、13歳未満は半額で計算しています。",
+    zh: "儿童费用按4岁以下免费、13岁以下半价计算。",
+  },
+  people: { ko: "어른 {a} · 아이 {k}", en: "{a} adults · {k} kids", ja: "大人{a}・子ども{k}", zh: "成人{a} · 儿童{k}" },
+  boardTitle: { ko: "🗺️ 여행 룰렛 게시판", en: "🗺️ Trip Roulette Board", ja: "🗺️ 旅行ルーレット掲示板", zh: "🗺️ 旅行轮盘留言板" },
+  boardLead: {
+    ko: "다른 사람들이 룰렛으로 짠 여행 일정이에요. 마음에 들면 그대로 가져가서 고쳐 쓰세요.",
+    en: "Trips other people planned with the wheel. Like one? Take it and make it yours.",
+    ja: "みんながルーレットで作った旅行日程です。気に入ったらそのまま使ってアレンジしてください。",
+    zh: "大家用轮盘排好的行程。喜欢的话可以直接拿去修改使用。",
+  },
+  boardLink: { ko: "여행 룰렛 게시판 보기", en: "See the trip board", ja: "旅行ルーレット掲示板を見る", zh: "查看旅行轮盘留言板" },
+  boardEmpty: { ko: "아직 올라온 일정이 없어요. 첫 번째로 올려 보세요!", en: "No trips yet. Be the first to post one!", ja: "まだ日程がありません。最初に投稿してみよう！", zh: "还没有行程，来发第一篇吧！" },
+  boardAll: { ko: "전체", en: "All", ja: "すべて", zh: "全部" },
+  boardWrite: { ko: "나도 일정 짜서 올리기", en: "Plan and post my trip", ja: "自分も日程を作って投稿", zh: "我也来排行程并发布" },
+  post: { ko: "📢 게시판에 올리기", en: "📢 Post to the board", ja: "📢 掲示板に投稿", zh: "📢 发布到留言板" },
+  postTitle: { ko: "제목", en: "Title", ja: "タイトル", zh: "标题" },
+  postBody: { ko: "한마디 (선택)", en: "A few words (optional)", ja: "ひとこと (任意)", zh: "说两句 (选填)" },
+  postPlaceholder: {
+    ko: "이 일정의 좋은 점, 가 보니 어땠는지, 팁 같은 걸 적어 주세요.",
+    en: "Why you like this plan, how the trip went, or any tips.",
+    ja: "この日程の良いところ、行ってみた感想、コツなどを書いてください。",
+    zh: "写写这个行程的亮点、去过的感受或小贴士。",
+  },
+  postSubmit: { ko: "올리기", en: "Post", ja: "投稿", zh: "发布" },
+  postLogin: { ko: "게시판에 올리려면 로그인해 주세요", en: "Log in to post", ja: "投稿にはログインが必要です", zh: "登录后才能发布" },
+  postLoginGo: {
+    ko: "로그인하러 가기 (짠 일정은 그대로 남아요)",
+    en: "Go log in (your plan will be kept)",
+    ja: "ログインする (日程はそのまま残ります)",
+    zh: "去登录 (行程会保留)",
+  },
+  postTooMany: { ko: "게시판에는 하루 {n}개까지 올릴 수 있어요.", en: "You can post up to {n} trips a day.", ja: "投稿は1日{n}件までです。", zh: "每天最多发布{n}篇。" },
+  draftRestored: { ko: "로그인 전에 짠 일정을 불러왔어요.", en: "We restored the plan you made before logging in.", ja: "ログイン前に作った日程を読み込みました。", zh: "已恢复登录前排好的行程。" },
+  deletePost: { ko: "글 삭제", en: "Delete post", ja: "投稿を削除", zh: "删除帖子" },
+  deletePostConfirm: { ko: "이 글을 삭제할까요?", en: "Delete this post?", ja: "この投稿を削除しますか？", zh: "要删除这篇帖子吗？" },
+  prevPage: { ko: "← 이전", en: "← Prev", ja: "← 前へ", zh: "← 上一页" },
+  nextPage: { ko: "다음 →", en: "Next →", ja: "次へ →", zh: "下一页 →" },
   homeLead: {
     ko: "기간·인원만 고르면 지역부터 숙소, 음식까지 룰렛이 정하고 일정표를 짜 줘요. 로그인 없이 돼요.",
     en: "Pick dates and group size. The wheel picks the region, stay and food and builds a schedule. No login needed.",
@@ -109,3 +160,10 @@ export const KIND_LABEL: Record<SlotKind, L10n> = {
   cafe: { ko: "카페", en: "Cafe", ja: "カフェ", zh: "咖啡馆" },
   stay: { ko: "숙소", en: "Stay", ja: "宿泊", zh: "住宿" },
 };
+
+/** 누가 가는지 한 줄로. 아이와 함께면 "어른 2 · 아이 2 (만 5세, 만 8세)" */
+export function peopleText(plan: Pick<Plan, "kids" | "adults" | "kidAges" | "party">, lang: Lang) {
+  if (!plan.kids) return PARTIES.find((p) => p.id === plan.party)?.label[lang] ?? "";
+  const ages = plan.kidAges.map((n) => tx(lang, "ageN", { n })).join(", ");
+  return `${tx(lang, "people", { a: plan.adults, k: plan.kidAges.length })}${ages ? ` (${ages})` : ""}`;
+}

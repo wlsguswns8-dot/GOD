@@ -62,8 +62,12 @@ export type Activity = {
   keywords: L10n[];
   /** 이 연령대에만 나온다. 없으면 모든 연령대 */
   ages?: Age[];
-  /** only: 아이와 함께일 때만 나온다. no: 아이와 함께면 뺀다. */
-  kids?: "only" | "no";
+  /** 아이와 함께일 때만 나온다. 이 나이(만) 범위의 아이가 한 명이라도 있어야 한다. */
+  kidAge?: [number, number];
+  /** 아이와 함께면 뺀다 */
+  noKids?: boolean;
+  /** 이보다 어린 아이가 있으면 뺀다 */
+  minKidAge?: number;
 };
 
 const k = (ko: string, en: string, ja: string, zh: string): L10n => ({ ko, en, ja, zh });
@@ -109,8 +113,16 @@ export const ACTIVITIES: Activity[] = [
     emoji: "🧸",
     label: k("아이와 함께", "With kids", "子連れで", "亲子游"),
     cost: 15000,
-    kids: "only",
+    kidAge: [0, 7],
     keywords: [k("키즈카페", "kids cafe", "キッズカフェ", "儿童咖啡馆"), k("동물원", "zoo", "動物園", "动物园"), k("아쿠아리움", "aquarium", "水族館", "水族馆"), k("체험농장", "farm experience", "体験農場", "体验农场"), k("과학관", "science museum", "科学館", "科学馆"), k("테마파크", "theme park", "テーマパーク", "主题公园")],
+  },
+  {
+    id: "kidsBig",
+    emoji: "🎡",
+    label: k("아이와 함께", "With kids", "子連れで", "亲子游"),
+    cost: 25000,
+    kidAge: [8, 17],
+    keywords: [k("과학관", "science museum", "科学館", "科学馆"), k("테마파크", "theme park", "テーマパーク", "主题公园"), k("워터파크", "water park", "ウォーターパーク", "水上乐园"), k("역사 체험관", "history experience center", "歴史体験館", "历史体验馆")],
   },
   {
     id: "landmark",
@@ -138,6 +150,7 @@ export const ACTIVITIES: Activity[] = [
     emoji: "🚣",
     label: k("액티비티", "Activities", "アクティビティ", "户外活动"),
     cost: 30000,
+    minKidAge: 7,
     keywords: [k("레일바이크", "rail bike", "レールバイク", "铁路自行车"), k("카약", "kayak", "カヤック", "皮划艇"), k("짚라인", "zipline", "ジップライン", "滑索"), k("루지", "luge", "リュージュ", "滑道车")],
   },
   {
@@ -166,7 +179,7 @@ export const ACTIVITIES: Activity[] = [
     emoji: "🌃",
     label: k("야경", "Night views", "夜景", "夜景"),
     cost: 0,
-    kids: "no",
+    noKids: true,
     keywords: [k("야경 명소", "night view", "夜景スポット", "夜景胜地"), k("야시장", "night market", "夜市", "夜市")],
   },
 ];
@@ -230,6 +243,10 @@ export type Plan = {
   age: Age;
   /** 아이와 함께 가는지 */
   kids: boolean;
+  /** 어른 수. 아이와 함께일 때 쓴다. */
+  adults: number;
+  /** 아이마다 나이(만). 아이와 함께일 때 쓴다. */
+  kidAges: number[];
   slots: Slot[];
 };
 
@@ -239,6 +256,10 @@ export const MIN_OPTIONS = [30, 60, 90, 120, 180, 240] as const;
 /** 장소 사이 이동 시간. 실제 거리는 아직 계산하지 않아서 한 번에 이만큼 잡는다. */
 export const MOVE_MIN = 30;
 const MAX_SLOTS = 60;
+/** 어른·아이를 합쳐 고를 수 있는 사람 수 */
+export const MAX_PEOPLE = 20;
+/** 아이로 치는 최대 나이(만) */
+export const MAX_KID_AGE = 17;
 
 export const KIND_EMOJI: Record<SlotKind, string> = { sight: "📍", meal: "🍽️", cafe: "☕", stay: "🛏️" };
 
@@ -248,6 +269,27 @@ function partyN(party: Party) {
 
 function budgetCap(budget: Budget) {
   return BUDGETS.find((b) => b.id === budget)?.cap ?? Infinity;
+}
+
+/** 사람 수로 인원 구간을 정한다. 아이와 함께일 때 어른과 아이 수로 숙소 조건을 맞춘다. */
+export function partyFromCount(n: number): Party {
+  if (n <= 1) return "solo";
+  if (n === 2) return "two";
+  if (n <= 4) return "small";
+  if (n <= 10) return "group";
+  return "big";
+}
+
+/** 아이 요금 비율. 만 4세 미만은 대개 무료, 13세 미만은 절반 정도로 잡는다. */
+function kidShare(age: number) {
+  return age < 4 ? 0 : age < 13 ? 0.5 : 1;
+}
+
+/** 일행 전체 예상 경비. 아이와 함께면 어른과 아이 나이로, 아니면 대표 인원수로 센다. */
+export function groupTotal(plan: Plan, perPerson: number) {
+  if (!plan.kids) return { people: partyN(plan.party), total: perPerson * partyN(plan.party) };
+  const share = plan.adults + plan.kidAges.reduce((sum, age) => sum + kidShare(age), 0);
+  return { people: plan.adults + plan.kidAges.length, total: Math.round(perPerson * share) };
 }
 
 /** 숙소 1박 1인 비용 */
@@ -262,19 +304,29 @@ export function findRegion(id: string): Region | null {
 
 /* 룰렛에 올릴 후보. 예산과 인원에 맞지 않는 것은 뺀다. 다 빠지면 가장 싼 것을 남긴다. */
 
-export function activityPool(s: Pick<PlanSettings, "budget" | "age" | "kids">): Activity[] {
+export function activityPool(s: Pick<PlanSettings, "budget" | "age" | "kids" | "kidAges">): Activity[] {
   const cap = budgetCap(s.budget);
-  // 연령대에 맞고, 아이와 함께인지에 맞는 것만 남긴다.
-  const fit = ACTIVITIES.filter(
-    (a) => (!a.ages || a.ages.includes(s.age)) && (s.kids ? a.kids !== "no" : a.kids !== "only"),
-  );
+  const ages = s.kids ? s.kidAges : [];
+  const youngest = ages.length ? Math.min(...ages) : null;
+  // 연령대에 맞고, 함께 가는 아이 나이에 맞는 것만 남긴다.
+  const fit = ACTIVITIES.filter((a) => {
+    if (a.ages && !a.ages.includes(s.age)) return false;
+    if (a.kidAge) {
+      const [min, max] = a.kidAge;
+      if (!ages.some((x) => x >= min && x <= max)) return false;
+    }
+    if (s.kids && a.noKids) return false;
+    if (youngest !== null && a.minKidAge !== undefined && youngest < a.minKidAge) return false;
+    return true;
+  });
   const ok = fit.filter((a) => a.cost <= cap * 0.4);
   return ok.length ? ok : fit.filter((a) => a.cost === 0);
 }
 
-export function stayPool({ style, party, budget, kids }: Pick<PlanSettings, "style" | "party" | "budget" | "kids">): StayKind[] {
+/** 숙소와 캠핑을 섞어서 룰렛에 올린다. */
+export function stayPool({ party, budget, kids }: Pick<PlanSettings, "party" | "budget" | "kids">): StayKind[] {
   const cap = budgetCap(budget);
-  const fit = STAYS.filter((s) => s.style === style && !s.notFor?.includes(party) && !(kids && s.noKids));
+  const fit = STAYS.filter((s) => !s.notFor?.includes(party) && !(kids && s.noKids));
   const ok = fit.filter((s) => stayCostPerPerson(s, party) <= cap * 0.5);
   if (ok.length) return ok;
   return [...fit].sort((a, b) => stayCostPerPerson(a, party) - stayCostPerPerson(b, party)).slice(0, 1);
@@ -487,6 +539,8 @@ export function packPlan(plan: Plan) {
     f: plan.food,
     a: plan.age,
     k: plan.kids ? 1 : 0,
+    ad: plan.adults,
+    ka: plan.kids ? plan.kidAges : [],
     x: plan.slots.map((s) => [s.day, KIND_CODE[s.kind], s.pick, s.min]),
   };
 }
@@ -498,7 +552,7 @@ function oneOf<T extends string>(v: unknown, list: readonly T[]): T | null {
 /** 공유 주소나 DB 에서 온 값을 검사해서 일정으로 되돌린다. 누구나 주소를 고칠 수 있으므로 하나도 믿지 않는다. */
 export function unpackPlan(raw: unknown): Plan | null {
   if (!raw || typeof raw !== "object") return null;
-  const { r, d, n, p, b, y, f, a, k, x } = raw as Record<string, unknown>;
+  const { r, d, n, p, b, y, f, a, k, ad, ka, x } = raw as Record<string, unknown>;
   const region = findRegion(typeof r === "string" ? r : "");
   const start = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
   const nights = typeof n === "number" && (NIGHTS as readonly number[]).includes(n) ? n : null;
@@ -509,9 +563,16 @@ export function unpackPlan(raw: unknown): Plan | null {
   // 연령대와 아이 동반은 나중에 생겨서, 예전 링크에는 없을 수 있다.
   const age = oneOf(a, AGES.map((item) => item.id)) ?? "20";
   const kids = k === 1;
+  // 어른·아이 수도 나중에 생겼다. 없거나 이상하면 어른 2명, 아이 없음으로 본다.
+  const adults = typeof ad === "number" && Number.isInteger(ad) && ad >= 1 && ad <= MAX_PEOPLE ? ad : 2;
+  const kidAges = Array.isArray(ka)
+    ? (ka as unknown[])
+        .filter((v): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= MAX_KID_AGE)
+        .slice(0, MAX_PEOPLE)
+    : [];
   if (!region || !start || nights === null || !party || !budget || !style || !food || !Array.isArray(x)) return null;
 
-  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, slots: [] };
+  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, slots: [] };
   for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
     if (!Array.isArray(item)) return null;
     const [day, code, pick, min] = item as unknown[];
