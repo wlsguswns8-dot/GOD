@@ -19,6 +19,27 @@ const TX = {
   styleLodging: { ko: "🏨 숙소", en: "🏨 Lodging", ja: "🏨 宿", zh: "🏨 住店" },
   styleCamping: { ko: "⛺ 캠핑", en: "⛺ Camping", ja: "⛺ キャンプ", zh: "⛺ 露营" },
   food: { ko: "음식 취향", en: "Food", ja: "食の好み", zh: "口味" },
+  age: { ko: "연령대", en: "Age group", ja: "年代", zh: "年龄段" },
+  kids: { ko: "아이와 함께", en: "With kids", ja: "子連れ", zh: "带孩子" },
+  kidsHint: {
+    ko: "아이와 함께 가면 '아이와 함께'를 눌러 주세요. 키즈카페·동물원 같은 곳을 넣어 드려요.",
+    en: "Traveling with kids? Turn on 'With kids' for zoos, kids cafes and more.",
+    ja: "子連れなら「子連れ」を押してください。キッズカフェや動物園などを入れます。",
+    zh: "带孩子出行？请点“带孩子”，会加入儿童咖啡馆、动物园等地点。",
+  },
+  kidsOn: {
+    ko: "키즈카페·동물원·아쿠아리움 같은 곳을 넣고, 늦은 밤 야경 명소와 모텔·게스트하우스·차박은 뺐어요.",
+    en: "Added kid-friendly places like zoos and aquariums, and left out late-night spots, motels, guesthouses and car camping.",
+    ja: "キッズカフェ・動物園・水族館などを入れ、夜景スポットやモーテル・ゲストハウス・車中泊は外しました。",
+    zh: "已加入儿童咖啡馆、动物园、水族馆等，并去掉夜景、汽车旅馆、青年旅舍和车中泊。",
+  },
+  openFull: { ko: "큰 화면으로 보기 · 내 여행", en: "Open full page · My trips", ja: "大きな画面で見る・マイ旅行", zh: "全屏查看 · 我的旅行" },
+  homeLead: {
+    ko: "기간·인원만 고르면 지역부터 숙소, 음식까지 룰렛이 정하고 일정표를 짜 줘요. 로그인 없이 돼요.",
+    en: "Pick dates and group size. The wheel picks the region, stay and food and builds a schedule. No login needed.",
+    ja: "期間と人数を選ぶだけ。地域から宿、食事までルーレットが決めて日程表を作ります。ログイン不要。",
+    zh: "只需选天数和人数，轮盘帮你决定地区、住宿和美食并排好行程。无需登录。",
+  },
   go: { ko: "룰렛 돌리러 가기", en: "Start spinning", ja: "ルーレットを回す", zh: "开始转轮盘" },
 
   stepRegion: { ko: "① 어디로 갈까?", en: "① Where to?", ja: "① どこへ行く？", zh: "① 去哪儿？" },

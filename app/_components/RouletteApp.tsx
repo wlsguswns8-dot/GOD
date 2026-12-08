@@ -24,7 +24,7 @@ import { WhoPays } from "./WhoPays";
 import { FriendsPay } from "./FriendsPay";
 import { ShareButtons } from "./ShareButtons";
 import { RegionStamps } from "./RegionStamps";
-import { tx } from "../trip-text";
+import { TripCard } from "./TripCard";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
@@ -94,9 +94,11 @@ type Props = {
   stamps: string[];
   /** 오늘 남은 랜덤 맛 여행 횟수 */
   dopamineLeft: number;
+  /** 한국 시간 오늘. 여행 룰렛의 기본 출발일에 쓴다. */
+  today: string;
 };
 
-export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail, stamps, dopamineLeft }: Props) {
+export function RouletteApp({ nickname, initialHistory, initialWallet, initialPending, initialEmail, stamps, dopamineLeft, today }: Props) {
   const router = useRouter();
   const { lang, t } = useLang();
   const [wallet, setWallet] = useState(initialWallet);
@@ -318,26 +320,22 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
         )}
       </section>
 
-      <section className="relative z-10 mx-4 mt-5 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
-        <DopamineFlow
-          pending={pending}
-          onPending={setPending}
-          onProof={() => setProofMission(pending)}
-          onSkip={skipPending}
-          skipping={skipping}
-          hideBanner
-          onReveal={setDopRevealed}
-          initialLeft={dopamineLeft}
-        />
-      </section>
-
-      <Link
-        href="/trip"
-        className="relative z-10 mx-4 mt-5 block w-[calc(100%-2rem)] max-w-xl rounded-2xl border-4 border-dashed border-bulb/60 bg-board px-5 py-4 text-center text-chalk shadow-[0_16px_30px_rgba(0,0,0,0.35)] transition hover:border-bulb"
-      >
-        <span className="font-display text-2xl">{tx(lang, "title")} →</span>
-        <span className="mt-1 block text-sm break-keep text-chalk/75">{tx(lang, "lead")}</span>
-      </Link>
+      {/* 컴퓨터에서는 도파민 3 : 여행 2 로 나란히, 휴대폰에서는 도파민 아래에 여행을 둔다. */}
+      <div className="relative z-10 mx-4 mt-5 grid w-[calc(100%-2rem)] max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-[3fr_2fr] lg:items-start">
+        <section className="min-w-0 rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
+          <DopamineFlow
+            pending={pending}
+            onPending={setPending}
+            onProof={() => setProofMission(pending)}
+            onSkip={skipPending}
+            skipping={skipping}
+            hideBanner
+            onReveal={setDopRevealed}
+            initialLeft={dopamineLeft}
+          />
+        </section>
+        <TripCard today={today} />
+      </div>
 
       <RegionStamps stamped={stamps} />
 

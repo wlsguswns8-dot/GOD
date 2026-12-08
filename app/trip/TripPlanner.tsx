@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import { REGIONS } from "../regions";
 import { mapSearchUrl, priceText } from "../format";
 import {
+  AGES,
   BUDGETS,
   DEFAULT_MIN,
   FOOD_PREFS,
@@ -27,6 +29,7 @@ import {
   planCost,
   planTitle,
   rollPick,
+  settingsOf,
   sightPick,
   slotTimes,
   stayPool,
@@ -62,6 +65,7 @@ export function TripPlanner({
   loggedIn,
   initialTrips,
   initialCode,
+  compact = false,
 }: {
   /** 한국 시간 오늘 (YYYY-MM-DD). 서버와 브라우저가 같은 기본 출발일을 쓰게 서버에서 받는다. */
   today: string;
@@ -69,15 +73,18 @@ export function TripPlanner({
   initialTrips: SavedTrip[];
   /** 공유 링크로 들어왔을 때 시작할 일정 */
   initialCode?: string;
+  /** 첫 화면에 넣는 작은 판. 룰렛까지만 돌리고 일정표는 /trip 화면에서 연다. */
+  compact?: boolean;
 }) {
   const { lang } = useLang();
+  const router = useRouter();
   const t = (key: TripTextKey, vars?: Record<string, string | number>) => tx(lang, key, vars);
 
   const startPlan = useMemo(() => (initialCode ? decodePlan(initialCode) : null), [initialCode]);
   const [settings, setSettings] = useState<PlanSettings>(() =>
     startPlan
-      ? { start: startPlan.start, nights: startPlan.nights, party: startPlan.party, budget: startPlan.budget, style: startPlan.style, food: startPlan.food }
-      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local" },
+      ? settingsOf(startPlan)
+      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false },
   );
   const [stage, setStage] = useState<Stage>(startPlan ? "plan" : "setup");
   const [plan, setPlan] = useState<Plan | null>(startPlan);
@@ -107,14 +114,14 @@ export function TripPlanner({
     const r = regionId ? findRegion(regionId) : null;
     if (next === "region") return REGIONS.map((x) => ({ key: x.id, label: x.short, emoji: "📍" }));
     if (next === "sight") {
-      return activityPool(settings.budget).map((a) => ({
+      return activityPool(settings).map((a) => ({
         key: sightPick(a, Math.floor(Math.random() * a.keywords.length)),
         label: a.label,
         emoji: a.emoji,
       }));
     }
     if (next === "stay") {
-      return stayPool(settings.style, settings.party, settings.budget).map((s) => ({ key: s.id, label: s.label, emoji: s.emoji }));
+      return stayPool(settings).map((s) => ({ key: s.id, label: s.label, emoji: s.emoji }));
     }
     if (next === "food" && r) {
       return shuffle(foodPool(r, settings.food, settings.budget))
@@ -151,7 +158,12 @@ export function TripPlanner({
   }
 
   function makePlan(regionId: string, nextSeed: typeof seed) {
-    setPlan(buildPlan(settings, regionId, nextSeed));
+    const built = buildPlan(settings, regionId, nextSeed);
+    if (compact) {
+      router.push(`/trip?p=${encodePlan(built)}`);
+      return;
+    }
+    setPlan(built);
     setSavedId(null);
     setNote(null);
     setStage("plan");
@@ -260,7 +272,7 @@ export function TripPlanner({
     if (!p) return;
     setPlan(p);
     setRegion(p.region);
-    setSettings({ start: p.start, nights: p.nights, party: p.party, budget: p.budget, style: p.style, food: p.food });
+    setSettings(settingsOf(p));
     setSavedId(trip.id);
     setNote(null);
     setStage("plan");
@@ -285,7 +297,7 @@ export function TripPlanner({
   const quiet = "text-sm text-chalk/60 underline underline-offset-4 hover:text-chalk disabled:opacity-50";
   const label = "mb-2 block text-sm font-semibold text-chalk/70";
 
-  const savedList = loggedIn && trips.length > 0 && (
+  const savedList = !compact && loggedIn && trips.length > 0 && (
     <section className="mt-8 border-t border-chalk/15 pt-5">
       <h3 className="font-display text-xl">{t("myTrips")}</h3>
       <ul className="mt-3 grid gap-2">
@@ -347,6 +359,31 @@ export function TripPlanner({
               </button>
             ))}
           </div>
+        </div>
+        <div>
+          <span className={label}>{t("age")}</span>
+          <div className="flex flex-wrap gap-2">
+            {AGES.map((a) => (
+              <button key={a.id} type="button" onClick={() => set("age", a.id)} className={chip(settings.age === a.id)}>
+                {a.label[lang]}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => set("kids", !settings.kids)}
+              aria-pressed={settings.kids}
+              className={chip(settings.kids)}
+            >
+              👶 {t("kids")}
+            </button>
+          </div>
+          {settings.kids ? (
+            <p className="mt-2 text-xs text-chalk/60 break-keep">{t("kidsOn")}</p>
+          ) : (
+            (settings.age === "30" || settings.age === "40") && (
+              <p className="mt-2 text-xs text-chalk/60 break-keep">{t("kidsHint")}</p>
+            )
+          )}
         </div>
         <div>
           <span className={label}>{t("budget")}</span>
@@ -491,7 +528,7 @@ export function TripPlanner({
                 return (
                   <li key={slot.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-black/20 px-3 py-2.5">
                     <span className="w-12 shrink-0 font-mono text-sm text-bulb">{clock(times.get(slot.id) ?? 0)}</span>
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-40 flex-1">
                       <span className="mr-1.5 rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-chalk/70">{KIND_LABEL[slot.kind][lang]}</span>
                       <a
                         href={mapSearchUrl(info.mapQuery, lang)}
@@ -503,7 +540,7 @@ export function TripPlanner({
                       </a>
                       {info.cost > 0 && <span className="ml-1.5 text-xs text-chalk/55">{priceText(info.cost, lang)}</span>}
                     </span>
-                    <span className="flex shrink-0 items-center gap-1">
+                    <span className="ml-auto flex shrink-0 items-center gap-1">
                       {slot.kind !== "stay" && (
                         <select
                           value={slot.min}

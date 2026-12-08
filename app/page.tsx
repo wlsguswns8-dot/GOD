@@ -3,6 +3,7 @@ import type { HistoryEntry } from "./account";
 import type { Category, PriceRange, Situation } from "./menus";
 import { db } from "./_lib/db";
 import { getViewer } from "./_lib/session";
+import { kstDay } from "./regions";
 import { loadWallet } from "./_lib/wallet";
 import { dopamineLeft, loadPendingMission } from "./_lib/missions";
 import { listStampedRegions } from "./_lib/board-data";
@@ -46,7 +47,7 @@ export default async function Home() {
             🔐 관리자로 로그인 중 · 관리자 페이지로 →
           </Link>
         )}
-        <AuthScreen>
+        <AuthScreen today={kstDay()}>
           <HomeExplore />
         </AuthScreen>
         <ChatWidget />
@@ -73,6 +74,7 @@ export default async function Home() {
         initialEmail={account?.email ?? null}
         stamps={stamps}
         dopamineLeft={dopLeft}
+        today={kstDay()}
       />
       <ChatWidget />
     </>

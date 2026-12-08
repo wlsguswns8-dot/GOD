@@ -42,6 +42,15 @@ export const FOOD_PREFS: { id: FoodPref; label: L10n }[] = [
   { id: "양식", label: { ko: "양식", en: "Western", ja: "洋食", zh: "西餐" } },
 ];
 
+export type Age = "10" | "20" | "30" | "40" | "50";
+export const AGES: { id: Age; label: L10n }[] = [
+  { id: "10", label: { ko: "10대", en: "Teens", ja: "10代", zh: "10多岁" } },
+  { id: "20", label: { ko: "20대", en: "20s", ja: "20代", zh: "20多岁" } },
+  { id: "30", label: { ko: "30대", en: "30s", ja: "30代", zh: "30多岁" } },
+  { id: "40", label: { ko: "40대", en: "40s", ja: "40代", zh: "40多岁" } },
+  { id: "50", label: { ko: "50대 이상", en: "50+", ja: "50代以上", zh: "50岁以上" } },
+];
+
 /** 할 일(관광지) 종류. 고르면 그 안의 검색어 하나로 지도 검색을 연다. */
 export type Activity = {
   id: string;
@@ -51,11 +60,58 @@ export type Activity = {
   cost: number;
   /** 지도 검색어. 지역 이름 뒤에 붙인다. */
   keywords: L10n[];
+  /** 이 연령대에만 나온다. 없으면 모든 연령대 */
+  ages?: Age[];
+  /** only: 아이와 함께일 때만 나온다. no: 아이와 함께면 뺀다. */
+  kids?: "only" | "no";
 };
 
 const k = (ko: string, en: string, ja: string, zh: string): L10n => ({ ko, en, ja, zh });
+const HOT = k("핫플레이스", "Hot spots", "話題のスポット", "网红打卡地");
 
 export const ACTIVITIES: Activity[] = [
+  // 연령대별 핫플레이스. 라벨은 같고 지도 검색어가 연령대에 맞게 다르다.
+  {
+    id: "hot10",
+    emoji: "🎢",
+    label: HOT,
+    cost: 25000,
+    ages: ["10"],
+    keywords: [k("놀이공원", "amusement park", "遊園地", "游乐园"), k("방탈출 카페", "escape room", "脱出ゲーム", "密室逃脱"), k("인생네컷 거리", "photo booth street", "フォトブース通り", "大头贴街"), k("오락실", "arcade", "ゲームセンター", "电玩城")],
+  },
+  {
+    id: "hot20",
+    emoji: "🔥",
+    label: HOT,
+    cost: 15000,
+    ages: ["20"],
+    keywords: [k("핫플", "trendy spot", "話題のスポット", "网红店"), k("팝업스토어", "pop-up store", "ポップアップストア", "快闪店"), k("루프탑", "rooftop", "ルーフトップ", "屋顶酒吧"), k("카페거리", "cafe street", "カフェ通り", "咖啡街")],
+  },
+  {
+    id: "hot30",
+    emoji: "🔥",
+    label: HOT,
+    cost: 15000,
+    ages: ["30"],
+    keywords: [k("핫플", "trendy spot", "話題のスポット", "网红店"), k("소품샵", "boutique shop", "雑貨屋", "杂货店"), k("복합문화공간", "culture complex", "複合文化空間", "复合文化空间"), k("브런치 거리", "brunch street", "ブランチ通り", "早午餐街")],
+  },
+  {
+    id: "hot40",
+    emoji: "🚡",
+    label: HOT,
+    cost: 15000,
+    ages: ["40", "50"],
+    keywords: [k("케이블카", "cable car", "ケーブルカー", "缆车"), k("드라이브 코스", "scenic drive", "ドライブコース", "自驾路线"), k("사찰", "temple", "寺", "寺庙"), k("맛집 골목", "food alley", "グルメ横丁", "美食街")],
+  },
+  // 아이와 함께일 때만
+  {
+    id: "kids",
+    emoji: "🧸",
+    label: k("아이와 함께", "With kids", "子連れで", "亲子游"),
+    cost: 15000,
+    kids: "only",
+    keywords: [k("키즈카페", "kids cafe", "キッズカフェ", "儿童咖啡馆"), k("동물원", "zoo", "動物園", "动物园"), k("아쿠아리움", "aquarium", "水族館", "水族馆"), k("체험농장", "farm experience", "体験農場", "体验农场"), k("과학관", "science museum", "科学館", "科学馆"), k("테마파크", "theme park", "テーマパーク", "主题公园")],
+  },
   {
     id: "landmark",
     emoji: "📸",
@@ -110,6 +166,7 @@ export const ACTIVITIES: Activity[] = [
     emoji: "🌃",
     label: k("야경", "Night views", "夜景", "夜景"),
     cost: 0,
+    kids: "no",
     keywords: [k("야경 명소", "night view", "夜景スポット", "夜景胜地"), k("야시장", "night market", "夜市", "夜市")],
   },
 ];
@@ -124,17 +181,19 @@ export type StayKind = {
   cap: number;
   /** 이 인원에는 맞지 않는 숙소 */
   notFor?: Party[];
+  /** 아이와 함께면 뺀다 */
+  noKids?: boolean;
 };
 
 export const STAYS: StayKind[] = [
   { id: "hotel", style: "lodging", emoji: "🏨", label: k("호텔", "Hotel", "ホテル", "酒店"), perUnit: 150000, cap: 2 },
   { id: "pension", style: "lodging", emoji: "🏡", label: k("펜션", "Pension", "ペンション", "民宿别墅"), perUnit: 180000, cap: 4, notFor: ["solo"] },
-  { id: "motel", style: "lodging", emoji: "🛏️", label: k("모텔", "Motel", "モーテル", "汽车旅馆"), perUnit: 70000, cap: 2, notFor: ["group", "big"] },
-  { id: "guesthouse", style: "lodging", emoji: "🎒", label: k("게스트하우스", "Guesthouse", "ゲストハウス", "青年旅舍"), perUnit: 35000, cap: 1, notFor: ["big"] },
+  { id: "motel", style: "lodging", emoji: "🛏️", label: k("모텔", "Motel", "モーテル", "汽车旅馆"), perUnit: 70000, cap: 2, notFor: ["group", "big"], noKids: true },
+  { id: "guesthouse", style: "lodging", emoji: "🎒", label: k("게스트하우스", "Guesthouse", "ゲストハウス", "青年旅舍"), perUnit: 35000, cap: 1, notFor: ["big"], noKids: true },
   { id: "campsite", style: "camping", emoji: "⛺", label: k("캠핑장", "Campsite", "キャンプ場", "露营地"), perUnit: 45000, cap: 4 },
   { id: "glamping", style: "camping", emoji: "🏕️", label: k("글램핑", "Glamping", "グランピング", "豪华露营"), perUnit: 160000, cap: 4 },
   { id: "autocamp", style: "camping", emoji: "🚙", label: k("오토캠핑", "Auto camping", "オートキャンプ", "汽车露营"), perUnit: 50000, cap: 4 },
-  { id: "carcamp", style: "camping", emoji: "🚐", label: k("차박", "Car camping", "車中泊", "车中泊"), perUnit: 15000, cap: 2, notFor: ["group", "big"] },
+  { id: "carcamp", style: "camping", emoji: "🚐", label: k("차박", "Car camping", "車中泊", "车中泊"), perUnit: 15000, cap: 2, notFor: ["group", "big"], noKids: true },
 ];
 
 /** 카페 칸 */
@@ -168,6 +227,9 @@ export type Plan = {
   budget: Budget;
   style: StayStyle;
   food: FoodPref;
+  age: Age;
+  /** 아이와 함께 가는지 */
+  kids: boolean;
   slots: Slot[];
 };
 
@@ -200,15 +262,19 @@ export function findRegion(id: string): Region | null {
 
 /* 룰렛에 올릴 후보. 예산과 인원에 맞지 않는 것은 뺀다. 다 빠지면 가장 싼 것을 남긴다. */
 
-export function activityPool(budget: Budget): Activity[] {
-  const cap = budgetCap(budget);
-  const ok = ACTIVITIES.filter((a) => a.cost <= cap * 0.4);
-  return ok.length ? ok : ACTIVITIES.filter((a) => a.cost === 0);
+export function activityPool(s: Pick<PlanSettings, "budget" | "age" | "kids">): Activity[] {
+  const cap = budgetCap(s.budget);
+  // 연령대에 맞고, 아이와 함께인지에 맞는 것만 남긴다.
+  const fit = ACTIVITIES.filter(
+    (a) => (!a.ages || a.ages.includes(s.age)) && (s.kids ? a.kids !== "no" : a.kids !== "only"),
+  );
+  const ok = fit.filter((a) => a.cost <= cap * 0.4);
+  return ok.length ? ok : fit.filter((a) => a.cost === 0);
 }
 
-export function stayPool(style: StayStyle, party: Party, budget: Budget): StayKind[] {
+export function stayPool({ style, party, budget, kids }: Pick<PlanSettings, "style" | "party" | "budget" | "kids">): StayKind[] {
   const cap = budgetCap(budget);
-  const fit = STAYS.filter((s) => s.style === style && !s.notFor?.includes(party));
+  const fit = STAYS.filter((s) => s.style === style && !s.notFor?.includes(party) && !(kids && s.noKids));
   const ok = fit.filter((s) => stayCostPerPerson(s, party) <= cap * 0.5);
   if (ok.length) return ok;
   return [...fit].sort((a, b) => stayCostPerPerson(a, party) - stayCostPerPerson(b, party)).slice(0, 1);
@@ -298,12 +364,12 @@ export function rollPick(plan: Plan, kind: SlotKind, current?: string): string {
   if (current) used.add(current);
   const region = findRegion(plan.region) ?? REGIONS[0];
   if (kind === "sight") {
-    const options = activityPool(plan.budget).flatMap((a) => a.keywords.map((_, i) => sightPick(a, i)));
+    const options = activityPool(plan).flatMap((a) => a.keywords.map((_, i) => sightPick(a, i)));
     return randomOf(options, (p) => used.has(p));
   }
   if (kind === "meal") return randomOf(foodPool(region, plan.food, plan.budget), (f) => used.has(f.name)).name;
   if (kind === "cafe") return randomOf(CAFES, (c) => used.has(c.id)).id;
-  return randomOf(stayPool(plan.style, plan.party, plan.budget), (s) => s.id === current).id;
+  return randomOf(stayPool(plan), (s) => s.id === current).id;
 }
 
 export const DEFAULT_MIN: Record<SlotKind, number> = { sight: 120, meal: 60, cafe: 60, stay: 0 };
@@ -419,6 +485,8 @@ export function packPlan(plan: Plan) {
     b: plan.budget,
     y: plan.style,
     f: plan.food,
+    a: plan.age,
+    k: plan.kids ? 1 : 0,
     x: plan.slots.map((s) => [s.day, KIND_CODE[s.kind], s.pick, s.min]),
   };
 }
@@ -430,7 +498,7 @@ function oneOf<T extends string>(v: unknown, list: readonly T[]): T | null {
 /** 공유 주소나 DB 에서 온 값을 검사해서 일정으로 되돌린다. 누구나 주소를 고칠 수 있으므로 하나도 믿지 않는다. */
 export function unpackPlan(raw: unknown): Plan | null {
   if (!raw || typeof raw !== "object") return null;
-  const { r, d, n, p, b, y, f, x } = raw as Record<string, unknown>;
+  const { r, d, n, p, b, y, f, a, k, x } = raw as Record<string, unknown>;
   const region = findRegion(typeof r === "string" ? r : "");
   const start = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
   const nights = typeof n === "number" && (NIGHTS as readonly number[]).includes(n) ? n : null;
@@ -438,9 +506,12 @@ export function unpackPlan(raw: unknown): Plan | null {
   const budget = oneOf(b, BUDGETS.map((item) => item.id));
   const style = oneOf(y, ["lodging", "camping"] as const);
   const food = oneOf(f, FOOD_PREFS.map((item) => item.id));
+  // 연령대와 아이 동반은 나중에 생겨서, 예전 링크에는 없을 수 있다.
+  const age = oneOf(a, AGES.map((item) => item.id)) ?? "20";
+  const kids = k === 1;
   if (!region || !start || nights === null || !party || !budget || !style || !food || !Array.isArray(x)) return null;
 
-  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, slots: [] };
+  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, slots: [] };
   for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
     if (!Array.isArray(item)) return null;
     const [day, code, pick, min] = item as unknown[];
@@ -484,4 +555,11 @@ export function nightsLabel(nights: number, lang: Lang) {
   if (nights === 0) return { ko: "당일치기", en: "Day trip", ja: "日帰り", zh: "一日游" }[lang];
   const days = nights + 1;
   return { ko: `${nights}박 ${days}일`, en: `${nights}N ${days}D`, ja: `${nights}泊${days}日`, zh: `${days}天${nights}晚` }[lang];
+}
+
+/** 일정에서 조건만 꺼낸다. */
+export function settingsOf(plan: Plan): PlanSettings {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 조건만 남기려고 지역과 칸을 뺀다
+  const { region, slots, ...settings } = plan;
+  return settings;
 }
