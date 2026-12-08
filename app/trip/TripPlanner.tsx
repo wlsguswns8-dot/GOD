@@ -110,7 +110,7 @@ export function TripPlanner({
   const [settings, setSettings] = useState<PlanSettings>(() =>
     startPlan
       ? settingsOf(startPlan)
-      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false, adults: 2, kidAges: [], from: null, move: "car" },
+      : { start: addDays(today, 7), nights: 1, party: "two", budget: "mid", style: "lodging", food: "local", age: "20", kids: false, adults: 2, kidAges: [], from: null, move: "car", fate: false },
   );
   const [stage, setStage] = useState<Stage>(startPlan ? "plan" : "setup");
   const [plan, setPlan] = useState<Plan | null>(startPlan);
@@ -587,6 +587,19 @@ export function TripPlanner({
           </div>
         </div>
         <AvoidPanel />
+        <button
+          type="button"
+          onClick={() => set("fate", !settings.fate)}
+          aria-pressed={settings.fate}
+          className={`rounded-2xl border-2 px-4 py-3 text-left transition ${
+            settings.fate ? "border-orange-500 bg-orange-500/15 shadow-[0_0_24px_rgba(249,115,22,0.35)]" : "border-white/15 hover:border-white/30"
+          }`}
+        >
+          <span className="font-display text-lg">
+            {settings.fate ? "🔥" : "⬜"} {t("fate")}
+          </span>
+          <span className="mt-0.5 block text-xs leading-5 break-keep text-chalk/65">{t("fateDesc")}</span>
+        </button>
         <button type="button" onClick={begin} className={`${primary} mt-2 justify-self-center`}>
           {t("go")} →
         </button>
@@ -601,7 +614,7 @@ export function TripPlanner({
     return (
       <div className="mt-6 text-center">
         <h3 className="font-display text-3xl" aria-live="polite">
-          {ready ? t("slotDone") : t("slotSpinning")}
+          {settings.fate ? (ready ? t("fateDone") : t("fateSpinning")) : ready ? t("slotDone") : t("slotSpinning")}
         </h3>
         <div className="mx-auto mt-5 grid max-w-sm gap-3">
           {reels.map((r, i) => {
@@ -617,12 +630,13 @@ export function TripPlanner({
                 <span className={`min-w-0 flex-1 truncate font-display text-2xl ${r.done ? "text-bulb" : "text-chalk/70"}`}>
                   {r.shown ? `${r.shown.emoji} ${r.shown.label[lang]}` : t("reelNone")}
                 </span>
-                {locked ? (
+                {locked && !settings.fate ? (
                   <span className="shrink-0 text-lg" title={t("pickRegion")}>
                     📌
                   </span>
                 ) : (
                   ready &&
+                  !settings.fate &&
                   r.pool.length > 1 && (
                     <IconButton label={t("respin")} onClick={() => roll(i)}>
                       🎲
@@ -633,15 +647,18 @@ export function TripPlanner({
             );
           })}
         </div>
-        <p className="mt-2 min-h-5 text-xs text-chalk/55">{ready ? t("reelHint") : ""}</p>
+        <p className="mt-2 min-h-5 text-xs text-chalk/55">{ready ? t(settings.fate ? "fateHint" : "reelHint") : ""}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
+          {!settings.fate && (
           <button type="button" onClick={() => roll()} disabled={spinning} className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15 disabled:opacity-40">
             {t("respinAll")}
           </button>
+          )}
           <button type="button" onClick={confirmReels} disabled={!ready} className={`${primary} disabled:opacity-40`}>
             {t("makeIt")} →
           </button>
         </div>
+        {!settings.fate && (
         <label className="mt-5 inline-flex items-center gap-2 text-sm text-chalk/70">
           {t("pickRegion")}
           <select
@@ -658,11 +675,14 @@ export function TripPlanner({
             ))}
           </select>
         </label>
+        )}
+        {!settings.fate && (
         <div className="mt-5">
           <button type="button" onClick={() => setStage("setup")} disabled={spinning} className={quiet}>
             ← {t("restart")}
           </button>
         </div>
+        )}
       </div>
     );
   }
@@ -680,6 +700,9 @@ export function TripPlanner({
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} ·{" "}
         {peopleText(plan, lang)}
       </p>
+      {plan.fate && (
+        <p className="mt-2 inline-block rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300">{tx(lang, "fateBadge")}</p>
+      )}
       <CostSummary plan={plan} lang={lang} />
       <p className="mt-2 text-xs text-chalk/55">{t("mapHint")}</p>
 
@@ -735,9 +758,11 @@ export function TripPlanner({
                           ))}
                         </select>
                       )}
+                      {!plan.fate && (
                       <IconButton label={t("reroll")} onClick={() => reroll(slot)}>
                         🎲
                       </IconButton>
+                      )}
                       {slot.kind !== "stay" && (
                         <>
                           <IconButton label={t("up")} onClick={() => move(slot, -1)} disabled={i <= 0}>

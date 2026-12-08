@@ -273,6 +273,8 @@ export type Plan = {
   from: string | null;
   /** 이동 수단 */
   move: Move;
+  /** 운명 모드: 슬롯에서 나온 조합을 다시 돌리지 않고 그대로 간다. */
+  fate: boolean;
   slots: Slot[];
 };
 
@@ -580,6 +582,7 @@ export function packPlan(plan: Plan) {
     ka: plan.kids ? plan.kidAges : [],
     o: plan.from ?? "",
     v: plan.move,
+    fm: plan.fate ? 1 : 0,
     x: plan.slots.map((s) => {
       const base: unknown[] = [s.day, KIND_CODE[s.kind], s.pick, s.min];
       if (s.place) base.push([s.place.name, s.place.lat, s.place.lng, s.place.id]);
@@ -595,7 +598,7 @@ function oneOf<T extends string>(v: unknown, list: readonly T[]): T | null {
 /** 공유 주소나 DB 에서 온 값을 검사해서 일정으로 되돌린다. 누구나 주소를 고칠 수 있으므로 하나도 믿지 않는다. */
 export function unpackPlan(raw: unknown): Plan | null {
   if (!raw || typeof raw !== "object") return null;
-  const { r, d, n, p, b, y, f, a, k, ad, ka, o, v, x } = raw as Record<string, unknown>;
+  const { r, d, n, p, b, y, f, a, k, ad, ka, o, v, fm, x } = raw as Record<string, unknown>;
   const region = findRegion(typeof r === "string" ? r : "");
   const start = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
   const nights = typeof n === "number" && (NIGHTS as readonly number[]).includes(n) ? n : null;
@@ -618,7 +621,7 @@ export function unpackPlan(raw: unknown): Plan | null {
   // 출발지와 이동 수단도 나중에 생겼다. 없으면 교통비를 빼고 자동차로 본다.
   const from = typeof o === "string" ? (findRegion(o)?.id ?? null) : null;
   const move = oneOf(v, MOVES) ?? "car";
-  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, from, move, slots: [] };
+  const plan: Plan = { region: region.id, start, nights, party, budget, style, food, age, kids, adults, kidAges, from, move, fate: fm === 1, slots: [] };
   for (const item of (x as unknown[]).slice(0, MAX_SLOTS)) {
     if (!Array.isArray(item)) return null;
     const [day, code, pick, min, pin] = item as unknown[];

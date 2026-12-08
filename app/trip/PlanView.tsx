@@ -34,6 +34,9 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
       <p className="mt-1 text-sm text-chalk/70">
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} · {peopleText(plan, lang)}
       </p>
+      {plan.fate && (
+        <p className="mt-2 inline-block rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold text-orange-300">{tx(lang, "fateBadge")}</p>
+      )}
       <CostSummary plan={plan} lang={lang} />
 
       <TripVotes code={code}>

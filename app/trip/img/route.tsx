@@ -55,6 +55,7 @@ const BG = "#1b4434";
 const BULB = "#ffc857";
 const CHALK = "#f3eedf";
 const TARP = "#e2571f";
+const ORANGE = "#fb923c";
 
 export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
   const region = findRegion(plan.region);
   const title = `📍 ${region?.name[lang] ?? plan.region} · ${nightsLabel(plan.nights, lang)}`;
   const sub = `${dateLabel(plan.start, lang)} → ${dateLabel(addDays(plan.start, plan.nights), lang)} · ${peopleText(plan, lang)}`;
+  const fate = plan.fate ? tx(lang, "fateBadge") : "";
   const cost = costBreakdown(plan);
   const total = `${tx(lang, "sumTotal", { n: cost.people })} ${priceText(cost.total, lang)}`;
   const per = cost.people > 1 ? `${tx(lang, "sumPer")} ${priceText(cost.perAdult, lang)}` : "";
@@ -75,7 +77,7 @@ export async function GET(request: Request) {
   const cta = { ko: "너도 여행 룰렛 돌려봐!", en: "Spin your own trip!", ja: "あなたも旅ルーレットを回そう！", zh: "你也来转旅行轮盘吧！" }[lang];
   const domain = "carryaout.co.kr";
 
-  const allText = [site, title, sub, total, per, cta, domain, ...days.flatMap((d) => [d.label, ...d.rows.flatMap((r) => [r.time, r.title, r.place ?? ""])]), "📌·→"].join("");
+  const allText = [site, title, sub, fate, total, per, cta, domain, ...days.flatMap((d) => [d.label, ...d.rows.flatMap((r) => [r.time, r.title, r.place ?? ""])]), "📌·→"].join("");
   const [display, body] = await Promise.all([loadFont("Black+Han+Sans", allText), loadFont("Noto+Sans+KR:wght@700", allText)]);
   const fonts = [
     ...(display ? [{ name: "Display", data: display, weight: 400 as const, style: "normal" as const }] : []),
@@ -97,6 +99,7 @@ export async function GET(request: Request) {
           <div style={{ display: "flex", flexDirection: "column", padding: "34px 60px 0" }}>
             <div style={{ display: "flex", fontSize: 64, fontFamily: displayFont }}>{title}</div>
             <div style={{ display: "flex", fontSize: 28, opacity: 0.75, marginTop: 6 }}>{sub}</div>
+            {fate && <div style={{ display: "flex", fontSize: 28, color: ORANGE, marginTop: 6 }}>{fate}</div>}
             <div style={{ display: "flex", flexDirection: "column", marginTop: 22 }}>
               {preview.map((r, i) => (
                 <div key={i} style={{ display: "flex", fontSize: 32, marginTop: 6 }}>
@@ -133,6 +136,7 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", flexDirection: "column", padding: "40px 64px 0", flexGrow: 1 }}>
           <div style={{ display: "flex", fontSize: 72, fontFamily: displayFont }}>{title}</div>
           <div style={{ display: "flex", fontSize: 30, opacity: 0.75, marginTop: 8 }}>{sub}</div>
+          {fate && <div style={{ display: "flex", fontSize: 32, color: ORANGE, marginTop: 10 }}>{fate}</div>}
           {days.map((d, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", marginTop: 34, background: "rgba(0,0,0,0.22)", borderRadius: 28, padding: "22px 28px" }}>
               <div style={{ display: "flex", fontSize: 38, fontFamily: displayFont, color: BULB }}>{d.label}</div>

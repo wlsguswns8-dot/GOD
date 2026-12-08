@@ -103,6 +103,17 @@ const TX = {
   respinAll: { ko: "🎲 전부 다시", en: "🎲 Spin all again", ja: "🎲 全部もう一回", zh: "🎲 全部重转" },
   makeIt: { ko: "이대로 일정 만들기", en: "Make my plan", ja: "これで日程を作る", zh: "就这样生成行程" },
   regionRandom: { ko: "🎲 룰렛에 맡기기", en: "🎲 Leave it to the roulette", ja: "🎲 ルーレットにおまかせ", zh: "🎲 交给轮盘" },
+  fate: { ko: "운명 모드", en: "Fate mode", ja: "運命モード", zh: "命运模式" },
+  fateDesc: {
+    ko: "한 번 나온 지역·숙소·음식은 다시 못 돌려요. 나온 대로 무조건 가는 진짜 랜덤 여행!",
+    en: "No re-spins. Whatever comes up, you go. A truly random trip!",
+    ja: "一度出た地域・宿・ごはんは回し直せません。出たとおりに行く本気のランダム旅！",
+    zh: "转出的地区、住宿和美食不能重转，转到什么就去什么的真·随机旅行！",
+  },
+  fateSpinning: { ko: "🔥 운명이 정하는 중…", en: "🔥 Fate is deciding…", ja: "🔥 運命が決めています…", zh: "🔥 命运正在决定…" },
+  fateDone: { ko: "🔥 운명이 정했어요! 무르기 없기", en: "🔥 Fate has spoken! No take-backs", ja: "🔥 運命が決めました！やり直しなし", zh: "🔥 命运已定！不许反悔" },
+  fateHint: { ko: "운명 모드라 다시 돌릴 수 없어요. 이대로 떠나요!", en: "Fate mode: no re-spins. Off you go!", ja: "運命モードなので回し直せません。このまま出発！", zh: "命运模式不能重转，就这样出发吧！" },
+  fateBadge: { ko: "🔥 운명 모드로 뽑은 여행", en: "🔥 Picked in fate mode", ja: "🔥 運命モードで決めた旅", zh: "🔥 命运模式抽出的旅行" },
 
   stepRegion: { ko: "① 어디로 갈까?", en: "① Where to?", ja: "① どこへ行く？", zh: "① 去哪儿？" },
   stepSight: { ko: "② 가서 뭐 할까?", en: "② What to do?", ja: "② 何をする？", zh: "② 玩什么？" },
