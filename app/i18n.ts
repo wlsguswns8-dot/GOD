@@ -876,10 +876,10 @@ const MESSAGES = {
   },
   "home.pickTrip": { ko: "여행 룰렛", en: "Trip roulette", ja: "旅行ルーレット", zh: "旅行轮盘" },
   "home.pickTripDesc": {
-    ko: "지역·할 일·잘 곳·음식을 차례로 돌려서 여행 일정표를 짜 줘요.",
-    en: "Spin a region, things to do, a place to stay and food, and get a ready-made itinerary.",
-    ja: "地域・やること・泊まる所・食べ物を順に回して旅程表を作ります。",
-    zh: "依次转出地区、玩什么、住哪里和吃什么，自动排好行程表。",
+    ko: "버튼 한 번에 지역·숙소·음식이 한꺼번에 돌아가고, 바로 여행 일정표가 나와요.",
+    en: "One tap spins a region, a stay and food at once, then builds your itinerary.",
+    ja: "ボタン一つで地域・宿・ごはんを一気に回して、すぐに旅程表ができます。",
+    zh: "一键同时转出地区、住宿和美食，马上生成行程表。",
   },
   "home.pickMenu": { ko: "메뉴 룰렛", en: "Menu roulette", ja: "メニュールーレット", zh: "菜单轮盘" },
   "home.pickMenuDesc": {

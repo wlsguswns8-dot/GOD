@@ -46,14 +46,20 @@ import { KIND_LABEL, peopleText, tx, type TripTextKey } from "../trip-text";
 import { deleteTrip, saveTrip } from "../_actions/trips";
 import { createTripPost } from "../_actions/trip-board";
 import type { SavedTrip } from "../_lib/trips";
-import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
 import { AvoidPanel, useAvoid } from "../_components/AvoidFoods";
 import { PlanMap } from "./PlanMap";
 import { SaveImage } from "./SaveImage";
 import { CostSummary } from "./CostSummary";
 
-type Stage = "setup" | "region" | "sight" | "stay" | "food" | "plan";
+type Stage = "setup" | "spin" | "plan";
+type ReelKind = "region" | "sight" | "stay" | "food";
+/** 슬롯 한 줄. pick 은 멈출 칸, shown 은 지금 보이는 칸 */
+type Reel = { kind: ReelKind; pool: WheelItem[]; pick: WheelItem | null; shown: WheelItem | null; done: boolean };
+type Seed = { sight?: string; stay?: string; meal?: string };
+/** 첫 줄이 멈추는 때와 다음 줄까지 간격(ms) */
+const REEL_FIRST_STOP_MS = 1100;
+const REEL_GAP_MS = 750;
 /** 룰렛 한 칸. key 는 고른 뒤 일정에 넣을 값이다. */
 type WheelItem = { key: string; label: L10n; emoji: string };
 
@@ -63,6 +69,10 @@ const FOOD_WHEEL_MAX = 10;
 const DEFAULT_KID_AGE = 5;
 /** 로그인하러 가기 전에 짠 일정을 잠깐 남겨 두는 곳 */
 const DRAFT_KEY = "trip-draft";
+
+function pickOne<T>(list: T[]): T {
+  return list[Math.floor(Math.random() * list.length)];
+}
 
 function shuffle<T>(list: T[]) {
   const a = [...list];
@@ -105,21 +115,23 @@ export function TripPlanner({
   const [stage, setStage] = useState<Stage>(startPlan ? "plan" : "setup");
   const [plan, setPlan] = useState<Plan | null>(startPlan);
   const [region, setRegion] = useState<string | null>(startPlan?.region ?? null);
-  const [seed, setSeed] = useState<{ sight?: string; stay?: string; meal?: string }>({});
   const [presetRegion, setPresetRegion] = useState<string | null>(
     () => (!initialCode && initialRegion && findRegion(initialRegion) ? initialRegion : null),
   );
   const avoid = useAvoid();
 
-  // 룰렛
-  const [items, setItems] = useState<WheelItem[]>([]);
-  const [rotation, setRotation] = useState(0);
+  // 슬롯 룰렛: 지역 · 숙소(당일치기면 할 일) · 음식 세 줄을 한 번에 돌려 위에서부터 차례로 멈춘다.
+  const [reels, setReels] = useState<Reel[]>([]);
   const [spinning, setSpinning] = useState(false);
-  const [winner, setWinner] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    if (ticker.current) clearInterval(ticker.current);
+    ticker.current = null;
+  };
+  useEffect(() => stopTimers, []);
 
   // 저장·공유
   const [trips, setTrips] = useState(initialTrips);
@@ -206,66 +218,82 @@ export function TripPlanner({
   const setKidAge = (index: number, age: number) =>
     setSettings((s) => ({ ...s, kidAges: s.kidAges.map((a, i) => (i === index ? age : a)) }));
 
-  /** 단계에 맞는 룰렛 칸을 만든다. */
-  function wheelFor(next: Stage, regionId: string | null): WheelItem[] {
-    const r = regionId ? findRegion(regionId) : null;
-    if (next === "region") return REGIONS.map((x) => ({ key: x.id, label: x.short, emoji: "📍" }));
-    if (next === "sight") {
+  /** 슬롯 한 줄에 들어갈 후보 */
+  function poolFor(kind: ReelKind, regionId: string | null): WheelItem[] {
+    if (kind === "region") return REGIONS.map((x) => ({ key: x.id, label: x.short, emoji: "📍" }));
+    if (kind === "sight") {
       return activityPool(settings).map((a) => ({
         key: sightPick(a, Math.floor(Math.random() * a.keywords.length)),
         label: a.label,
         emoji: a.emoji,
       }));
     }
-    if (next === "stay") {
-      return stayPool(settings).map((s) => ({ key: s.id, label: s.label, emoji: s.emoji }));
-    }
-    if (next === "food" && r) {
-      return shuffle(foodPool(r, settings.food, settings.budget, avoid))
-        .slice(0, FOOD_WHEEL_MAX)
-        .map((f) => ({ key: f.name, label: f.label, emoji: f.emoji }));
-    }
-    return [];
+    if (kind === "stay") return stayPool(settings).map((s) => ({ key: s.id, label: s.label, emoji: s.emoji }));
+    const r = regionId ? findRegion(regionId) : null;
+    return r
+      ? shuffle(foodPool(r, settings.food, settings.budget, avoid))
+          .slice(0, FOOD_WHEEL_MAX)
+          .map((f) => ({ key: f.name, label: f.label, emoji: f.emoji }))
+      : [];
   }
 
-  function goTo(next: Stage, regionId: string | null = region) {
-    setItems(wheelFor(next, regionId));
-    setWinner(null);
-    setStage(next);
-  }
+  /**
+   * 슬롯을 돌린다. only 를 주면 그 줄만 다시 돌린다(지역을 바꾸면 음식도 같이 바뀐다).
+   * lock 은 직접 고른 지역. 있으면 지역 줄은 돌지 않는다.
+   */
+  function roll(only?: number, lock: string | null = presetRegion) {
+    if (spinning) return;
+    stopTimers();
+    const kinds: ReelKind[] = ["region", settings.nights > 0 ? "stay" : "sight", "food"];
+    const prev = reels.length === kinds.length && reels.every((r, i) => r.kind === kinds[i]) ? reels : [];
+    const spinIdx =
+      only === undefined || prev.length === 0 ? kinds.map((_, i) => i) : only === 0 ? [0, kinds.indexOf("food")] : [only];
+    const regionId = lock ?? (spinIdx.includes(0) ? pickOne(REGIONS).id : (prev[0]?.pick?.key ?? pickOne(REGIONS).id));
 
-  /** 설정을 마치고 룰렛을 시작한다. 정해 둔 지역이 있으면 할 일 룰렛부터. */
-  function begin() {
-    if (presetRegion) {
-      setRegion(presetRegion);
-      setSeed({});
-      goTo("sight", presetRegion);
-    } else {
-      goTo("region", null);
-    }
-  }
+    const next: Reel[] = kinds.map((kind, i) => {
+      const locked = kind === "region" && !!lock;
+      if (!spinIdx.includes(i) && prev[i] && !locked) return { ...prev[i], done: true };
+      const pool = poolFor(kind, regionId);
+      const pick = kind === "region" ? (pool.find((p) => p.key === regionId) ?? null) : pool.length ? pickOne(pool) : null;
+      return { kind, pool, pick, shown: locked ? pick : pool.length ? pickOne(pool) : null, done: locked || pool.length === 0 };
+    });
+    setReels(next);
+    setRegion(regionId);
 
-  function spin() {
-    if (spinning || items.length === 0) return;
-    const index = Math.floor(Math.random() * items.length);
-    setWinner(null);
+    const rolling = next.flatMap((r, i) => (r.done ? [] : [i]));
+    if (rolling.length === 0) return;
     setSpinning(true);
-    setRotation((r) => nextRotation(r, index, items.length));
-    timer.current = setTimeout(() => {
-      setSpinning(false);
-      setWinner(index);
-    }, SPIN_MS);
+    ticker.current = setInterval(() => {
+      setReels((rs) => rs.map((r) => (r.done || r.pool.length === 0 ? r : { ...r, shown: pickOne(r.pool) })));
+    }, 70);
+    rolling.forEach((idx, k) => {
+      timers.current.push(
+        setTimeout(() => {
+          setReels((rs) => rs.map((r, i) => (i === idx ? { ...r, shown: r.pick, done: true } : r)));
+          if (k === rolling.length - 1) {
+            stopTimers();
+            setSpinning(false);
+          }
+        }, REEL_FIRST_STOP_MS + k * REEL_GAP_MS),
+      );
+    });
   }
 
-  /** 지역을 직접 고른다. 바퀴도 그 칸으로 돌려 둔다. */
-  function chooseRegion(id: string) {
-    const index = items.findIndex((x) => x.key === id);
-    if (index < 0 || spinning) return;
-    setRotation((r) => nextRotation(r, index, items.length));
-    setWinner(index);
+  /** 설정을 마치고 바로 슬롯을 돌린다. 정해 둔 지역이 있으면 지역 줄은 고정한다. */
+  function begin() {
+    setReels([]);
+    setStage("spin");
+    roll();
   }
 
-  function makePlan(regionId: string, nextSeed: typeof seed) {
+  /** 지역을 직접 고르거나(id) 다시 룰렛에 맡긴다(null). */
+  function chooseRegion(id: string | null) {
+    if (spinning) return;
+    setPresetRegion(id);
+    roll(0, id);
+  }
+
+  function makePlan(regionId: string, nextSeed: Seed) {
     const built = buildPlan(settings, regionId, nextSeed, avoid);
     if (compact) {
       router.push(`/trip?p=${encodePlan(built)}`);
@@ -277,38 +305,19 @@ export function TripPlanner({
     setStage("plan");
   }
 
-  /** 룰렛 결과를 받아 다음 단계로 간다. */
-  function next() {
-    if (winner === null) return;
-    const key = items[winner].key;
-    if (stage === "region") {
-      setRegion(key);
-      setSeed({});
-      goTo("sight", key);
-    } else if (stage === "sight") {
-      setSeed((s) => ({ ...s, sight: key }));
-      goTo(settings.nights > 0 ? "stay" : "food");
-    } else if (stage === "stay") {
-      setSeed((s) => ({ ...s, stay: key }));
-      goTo("food");
-    } else if (stage === "food" && region) {
-      makePlan(region, { ...seed, meal: key });
-    }
-  }
-
-  /** 남은 룰렛을 건너뛰고 일정을 만든다. 지역도 안 정했으면 지역부터 무작위로 고른다. */
-  function skipRest() {
+  /** 슬롯 결과로 일정을 만든다. 할 일·숙소·음식 중 나온 것은 일정에 꼭 넣고, 나머지는 알아서 채운다. */
+  function confirmReels() {
     if (spinning) return;
-    const current = winner !== null ? items[winner].key : null;
-    let regionId = region;
-    const nextSeed = { ...seed };
-    if (stage === "region") regionId = current ?? REGIONS[Math.floor(Math.random() * REGIONS.length)].id;
-    else if (stage === "sight" && current) nextSeed.sight = current;
-    else if (stage === "stay" && current) nextSeed.stay = current;
-    else if (stage === "food" && current) nextSeed.meal = current;
+    const regionId = reels.find((r) => r.kind === "region")?.pick?.key;
     if (!regionId) return;
-    setRegion(regionId);
-    makePlan(regionId, nextSeed);
+    const seed: Seed = {};
+    for (const r of reels) {
+      if (!r.pick) continue;
+      if (r.kind === "sight") seed.sight = r.pick.key;
+      else if (r.kind === "stay") seed.stay = r.pick.key;
+      else if (r.kind === "food") seed.meal = r.pick.key;
+    }
+    makePlan(regionId, seed);
   }
 
   /* ───── 일정 고치기 ───── */
@@ -586,67 +595,72 @@ export function TripPlanner({
     );
   }
 
-  if (stage !== "plan") {
-    const titleKey: Record<Exclude<Stage, "setup" | "plan">, TripTextKey> = {
-      region: "stepRegion",
-      sight: "stepSight",
-      stay: "stepStay",
-      food: "stepFood",
-    };
-    const won = winner !== null ? items[winner] : null;
-    const regionName = region ? findRegion(region)?.short[lang] : null;
+  if (stage === "spin") {
+    const reelLabel: Record<ReelKind, TripTextKey> = { region: "reelRegion", sight: "reelSight", stay: "reelStay", food: "reelFood" };
+    const ready = !spinning && reels.length > 0 && reels.every((r) => r.done);
     return (
       <div className="mt-6 text-center">
-        {regionName && stage !== "region" && <p className="text-sm text-chalk/60">📍 {regionName}</p>}
-        <h3 className="font-display text-3xl">{t(titleKey[stage])}</h3>
-        <div className="mx-auto mt-5 max-w-[320px]">
-          <Wheel slices={items.map((x) => ({ label: x.label[lang], starve: false }))} rotation={rotation} />
+        <h3 className="font-display text-3xl" aria-live="polite">
+          {ready ? t("slotDone") : t("slotSpinning")}
+        </h3>
+        <div className="mx-auto mt-5 grid max-w-sm gap-3">
+          {reels.map((r, i) => {
+            const locked = r.kind === "region" && !!presetRegion;
+            return (
+              <div
+                key={r.kind}
+                className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition ${
+                  r.done ? "border-bulb bg-bulb/10" : "border-white/15 bg-black/30"
+                }`}
+              >
+                <span className="w-14 shrink-0 text-sm text-chalk/70">{t(reelLabel[r.kind])}</span>
+                <span className={`min-w-0 flex-1 truncate font-display text-2xl ${r.done ? "text-bulb" : "text-chalk/70"}`}>
+                  {r.shown ? `${r.shown.emoji} ${r.shown.label[lang]}` : t("reelNone")}
+                </span>
+                {locked ? (
+                  <span className="shrink-0 text-lg" title={t("pickRegion")}>
+                    📌
+                  </span>
+                ) : (
+                  ready &&
+                  r.pool.length > 1 && (
+                    <IconButton label={t("respin")} onClick={() => roll(i)}>
+                      🎲
+                    </IconButton>
+                  )
+                )}
+              </div>
+            );
+          })}
         </div>
-        <p className="mt-4 min-h-10 font-display text-3xl text-bulb" aria-live="polite">
-          {won ? t("decided", { x: `${won.emoji} ${won.label[lang]}` }) : ""}
-        </p>
-        <div className="mt-3 flex flex-wrap justify-center gap-3">
-          {won ? (
-            <>
-              <button type="button" onClick={spin} disabled={spinning} className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15">
-                {t("respin")}
-              </button>
-              <button type="button" onClick={next} disabled={spinning} className={primary}>
-                {t("next")} →
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={spin} disabled={spinning} className={primary}>
-              {t("spin")}
-            </button>
-          )}
+        <p className="mt-2 min-h-5 text-xs text-chalk/55">{ready ? t("reelHint") : ""}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => roll()} disabled={spinning} className="rounded-2xl bg-white/10 px-5 py-3 font-semibold hover:bg-white/15 disabled:opacity-40">
+            {t("respinAll")}
+          </button>
+          <button type="button" onClick={confirmReels} disabled={!ready} className={`${primary} disabled:opacity-40`}>
+            {t("makeIt")} →
+          </button>
         </div>
-        {stage === "region" && (
-          <label className="mt-4 inline-flex items-center gap-2 text-sm text-chalk/70">
-            {t("pickRegion")}
-            <select
-              value={won?.key ?? ""}
-              onChange={(e) => chooseRegion(e.target.value)}
-              disabled={spinning}
-              className="h-9 rounded-lg bg-chalk px-2 text-night"
-            >
-              <option value="" disabled>
-                —
+        <label className="mt-5 inline-flex items-center gap-2 text-sm text-chalk/70">
+          {t("pickRegion")}
+          <select
+            value={presetRegion ?? ""}
+            onChange={(e) => chooseRegion(e.target.value || null)}
+            disabled={spinning}
+            className="h-9 rounded-lg bg-chalk px-2 text-night"
+          >
+            <option value="">{t("regionRandom")}</option>
+            {REGIONS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name[lang]}
               </option>
-              {REGIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name[lang]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="mt-6 flex justify-center gap-5">
+            ))}
+          </select>
+        </label>
+        <div className="mt-5">
           <button type="button" onClick={() => setStage("setup")} disabled={spinning} className={quiet}>
             ← {t("restart")}
-          </button>
-          <button type="button" onClick={skipRest} disabled={spinning} className={quiet}>
-            {t("skipAll")} »
           </button>
         </div>
       </div>
