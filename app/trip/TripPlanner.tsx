@@ -49,6 +49,7 @@ import type { SavedTrip } from "../_lib/trips";
 import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
 import { AvoidPanel, useAvoid } from "../_components/AvoidFoods";
+import { PlanMap } from "./PlanMap";
 
 type Stage = "setup" | "region" | "sight" | "stay" | "food" | "plan";
 /** 룰렛 한 칸. key 는 고른 뒤 일정에 넣을 값이다. */
@@ -730,6 +731,8 @@ export function TripPlanner({
           </section>
         );
       })}
+
+      <PlanMap code={encodePlan(plan)} />
 
       <section className="mt-5 rounded-2xl border-2 border-dashed border-bulb/50 px-4 py-3">
         <p className="font-semibold">

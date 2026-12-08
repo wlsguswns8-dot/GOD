@@ -24,6 +24,7 @@ import { withoutAvoided, type Avoid } from "../food-filter";
 import { useLang } from "./LangProvider";
 import { AvoidPanel, AvoidThis, useAvoid } from "./AvoidFoods";
 import { RecentPicks, rememberPick } from "./RecentPicks";
+import { NearbyPlaces } from "./NearbyPlaces";
 
 /** 못 먹는 음식을 빼고도 먹을 게 남는 지역만. 다 빠지면 원래 목록을 쓴다. */
 function allowedRegions(list: Region[], avoid: Avoid) {
@@ -365,6 +366,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                 >
                   {t("dop.aboutFood")}
                 </Link>
+                <NearbyPlaces key={`${pick.region.id}-${pick.food.name.ko}-${pick.missionId}`} query={`${pick.region.id} ${pick.food.name.ko}`} />
                 {!pick.daily && <AvoidThis name={pick.food.name.ko} className="mt-2 text-zinc-300" />}
                 <Link
                   href={`/trip?region=${encodeURIComponent(pick.region.id)}`}

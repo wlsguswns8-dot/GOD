@@ -28,6 +28,7 @@ import { TripCard } from "./TripCard";
 import { ModeBar, ModePicker, useHomeMode } from "./HomeModes";
 import { AvoidPanel, AvoidThis, useAvoid } from "./AvoidFoods";
 import { withoutAvoided } from "../food-filter";
+import { NearbyPlaces } from "./NearbyPlaces";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
@@ -529,6 +530,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
                   <AvoidThis name={result.menu.name} className="mt-1 text-night/60" />
+                  <NearbyPlaces key={result.missionId} query={result.menu.name} nearMe tone="light" />
                   <ShareButtons
                     query={{ m: result.menu.name }}
                     emoji={result.menu.emoji}

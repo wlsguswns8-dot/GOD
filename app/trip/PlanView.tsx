@@ -16,6 +16,7 @@ import {
 } from "../trip";
 import { KIND_LABEL, peopleText, tx } from "../trip-text";
 import { SlotVote, TripVotes } from "./TripVotes";
+import { PlanMap } from "./PlanMap";
 
 /** 읽기 전용 일정표. 공유 링크 화면과 여행 룰렛 게시판 글에서 함께 쓴다. */
 export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lang; heading?: "h2" | "h3" }) {
@@ -74,6 +75,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
         );
       })}
       </TripVotes>
+      <PlanMap code={code} />
 
       <p className="mt-5 font-semibold">
         {tx(lang, "cost")}: <span className="font-display text-2xl text-bulb">{priceText(perPerson, lang)}</span>

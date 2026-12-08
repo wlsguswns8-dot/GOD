@@ -153,6 +153,21 @@ const TX = {
   },
   presetClear: { ko: "지역도 룰렛으로 정하기", en: "Spin for the region too", ja: "地域もルーレットで決める", zh: "地区也用轮盘决定" },
 
+  mapOpen: { ko: "🗺️ 지도와 동선 보기", en: "🗺️ Map & route", ja: "🗺️ 地図と動線を見る", zh: "🗺️ 查看地图和路线" },
+  mapTitle: { ko: "🗺️ 지도와 동선", en: "🗺️ Map & route", ja: "🗺️ 地図と動線", zh: "🗺️ 地图和路线" },
+  mapClose: { ko: "접기", en: "Close", ja: "閉じる", zh: "收起" },
+  mapLoading: { ko: "실제 장소를 찾는 중…", en: "Finding real places…", ja: "実際の場所を探しています…", zh: "正在查找实际地点…" },
+  mapErr: { ko: "지도를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.", en: "Couldn't load the map. Try again later.", ja: "地図を読み込めませんでした。しばらくしてからお試しください。", zh: "地图加载失败，请稍后再试。" },
+  mapNone: { ko: "지도에서 맞는 곳을 찾지 못했어요", en: "No matching place found", ja: "地図で該当する場所が見つかりません", zh: "地图上没找到对应地点" },
+  mapWalk: { ko: "🚶 걸어서 약 {m}분 ({km}km)", en: "🚶 About {m} min on foot ({km} km)", ja: "🚶 徒歩約{m}分（{km}km）", zh: "🚶 步行约{m}分钟（{km}公里）" },
+  mapCar: { ko: "🚗 차로 약 {m}분 ({km}km)", en: "🚗 About {m} min by car ({km} km)", ja: "🚗 車で約{m}分（{km}km）", zh: "🚗 开车约{m}分钟（{km}公里）" },
+  mapNote: {
+    ko: "칸마다 카카오맵에서 가장 잘 맞는 실제 장소를 하나씩 골라 순서대로 이었어요. 이동 시간은 직선거리로 어림잡은 값이라 실제와 다를 수 있어요. 장소 이름을 누르면 영업시간·휴무일·가격을 확인할 수 있어요.",
+    en: "Each item is matched to the best real place on Kakao Map and connected in order. Travel times are rough estimates from straight-line distance. Tap a place for hours and prices.",
+    ja: "各項目にカカオマップで最も合う実際の場所を1つずつ選び、順番につなぎました。移動時間は直線距離からの目安です。場所名を押すと営業時間や価格を確認できます。",
+    zh: "每一项都从Kakao地图中选出最匹配的实际地点并按顺序连接。移动时间按直线距离估算，可能与实际不同。点击地点可查看营业时间和价格。",
+  },
+
   voteTitle: { ko: "👍 친구들 의견", en: "👍 Friends' votes", ja: "👍 友だちの意見", zh: "👍 朋友的意见" },
   voteHelp: {
     ko: "같이 가는 사람이 이 링크를 열고 칸마다 👍·👎를 누를 수 있어요. 👎가 많은 칸은 일정 고치기에서 다시 뽑아 보세요. 일정을 고치면 새 링크가 생기고 투표는 처음부터 다시 해요.",

@@ -914,6 +914,23 @@ const MESSAGES = {
   "recent.title": { ko: "🕘 최근 뽑은 음식", en: "🕘 Recent picks", ja: "🕘 最近のルーレット結果", zh: "🕘 最近抽到的" },
   "recent.note": { ko: "이 브라우저에만 남아요.", en: "Saved in this browser only.", ja: "このブラウザにだけ残ります。", zh: "仅保存在此浏览器。" },
   "recent.clear": { ko: "기록 지우기", en: "Clear", ja: "記録を消す", zh: "清除记录" },
+  "places.open": { ko: "📍 이 음식 파는 가게 지도로 보기", en: "📍 See places on the map", ja: "📍 お店を地図で見る", zh: "📍 在地图上看店铺" },
+  "places.openNear": { ko: "📍 내 근처 가게 지도로 보기", en: "📍 Find places near me", ja: "📍 近くのお店を地図で見る", zh: "📍 查看我附近的店" },
+  "places.loading": { ko: "가게를 찾는 중…", en: "Searching…", ja: "お店を探しています…", zh: "正在搜索…" },
+  "places.needLoc": {
+    ko: "위치 사용을 허용하면 내 근처 가게를 찾아 드려요. 위치는 검색에만 쓰고 저장하지 않아요.",
+    en: "Allow location access to find places near you. We only use it for this search and don't store it.",
+    ja: "位置情報を許可すると近くのお店を探します。検索にだけ使い、保存しません。",
+    zh: "允许使用位置后即可查找附近的店。位置只用于这次搜索，不会保存。",
+  },
+  "places.err": { ko: "지도를 불러오지 못했어요. 잠시 뒤에 다시 해 주세요.", en: "Couldn't load the map. Try again later.", ja: "地図を読み込めませんでした。しばらくしてからお試しください。", zh: "地图加载失败，请稍后再试。" },
+  "places.none": { ko: "근처에서 찾은 가게가 없어요.", en: "No places found nearby.", ja: "近くにお店が見つかりませんでした。", zh: "附近没有找到店铺。" },
+  "places.note": {
+    ko: "카카오맵 검색 결과예요. 가게 이름을 누르면 영업시간·휴무일·메뉴 가격을 볼 수 있어요.",
+    en: "Results from Kakao Map. Tap a name for hours, closing days and prices.",
+    ja: "カカオマップの検索結果です。店名を押すと営業時間・定休日・価格が見られます。",
+    zh: "结果来自Kakao地图。点击店名可查看营业时间、休息日和价格。",
+  },
   "dop.toTrip": {
     ko: "🗺️ {region} 여행 일정 짜기 →",
     en: "🗺️ Plan a trip to {region} →",

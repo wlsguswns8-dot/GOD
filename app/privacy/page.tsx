@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <InfoPage
       titleKey="page.privacy"
-      updated="2026-11-23"
+      updated="2026-12-08"
       blocks={[
         {
           p: `'랜덤 맛 여행'(이하 '사이트')는 이용자의 개인정보를 소중히 여기며, 「개인정보 보호법」 등 관련 법령을 지킵니다. 이 방침은 사이트가 어떤 정보를 왜 수집하고 어떻게 다루는지 설명합니다.`,
@@ -51,6 +51,7 @@ export default function PrivacyPage() {
             "Neon (Databricks): 데이터베이스 보관",
             "Resend: 비밀번호 재설정 메일과 문의 답변 메일 발송",
             "Google: 광고 게재와 방문 통계 (아래 6번 참고)",
+            "카카오: 지도 표시와 가게·장소 검색. '내 근처 가게'를 누르면 위치(약 100m 단위로 줄인 좌표)가 검색에만 쓰이고 사이트에 저장되지 않습니다.",
           ],
         },
         { h: "5. 쿠키" },
