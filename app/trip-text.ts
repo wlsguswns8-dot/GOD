@@ -174,6 +174,7 @@ const TX = {
   sumFun: { ko: "관광·카페", en: "Activities & cafes", ja: "観光・カフェ", zh: "观光·咖啡" },
   sumMove: { ko: "교통비 (왕복)", en: "Transport (round trip)", ja: "交通費（往復）", zh: "交通费（往返）" },
   sumMoveFrom: { ko: "{from} 출발 · {how} · 편도 약 {km}km", en: "From {from} · {how} · about {km} km one way", ja: "{from}発・{how}・片道約{km}km", zh: "从{from}出发 · {how} · 单程约{km}公里" },
+  sumMoveFly: { ko: "{from} 출발 · {how}", en: "From {from} · {how}", ja: "{from}発・{how}", zh: "从{from}出发 · {how}" },
   sumMoveLocal: { ko: "같은 지역 안에서 이동 · {how}", en: "Getting around locally · {how}", ja: "同じ地域内の移動・{how}", zh: "同地区内移动 · {how}" },
   sumNoFrom: { ko: "출발 지역을 고르면 교통비도 넣어 계산해요.", en: "Pick where you leave from to include transport.", ja: "出発地を選ぶと交通費も計算します。", zh: "选择出发地即可计算交通费。" },
   sumTotal: { ko: "{n}명 합계", en: "Total for {n}", ja: "{n}人の合計", zh: "{n}人合计" },

@@ -27,7 +27,11 @@ export function CostSummary({ plan, lang }: { plan: Plan; lang: Lang }) {
       label: t("sumMove"),
       total: c.transport.total,
       per: c.transport.perAdult,
-      sub: c.transport.km > 0 ? t("sumMoveFrom", { from: from ?? "", how, km: c.transport.km }) : t("sumMoveLocal", { how }),
+      sub: c.transport.flight
+        ? t("sumMoveFly", { from: from ?? "", how })
+        : c.transport.km > 0
+          ? t("sumMoveFrom", { from: from ?? "", how, km: c.transport.km })
+          : t("sumMoveLocal", { how }),
     });
   }
 
