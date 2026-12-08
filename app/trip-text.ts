@@ -190,6 +190,7 @@ const TX = {
   moveTransit: { ko: "🚆 기차·버스", en: "🚆 Train / bus", ja: "🚆 電車・バス", zh: "🚆 火车·大巴" },
   moveFlight: { ko: "비행기", en: "Flight", ja: "飛行機", zh: "飞机" },
   rentalCar: { ko: "렌터카", en: "rental car", ja: "レンタカー", zh: "租车" },
+  costHow: { ko: "계산 기준 보기 →", en: "How it's calculated →", ja: "計算基準を見る →", zh: "查看计算标准 →" },
   sumTitle: { ko: "💰 한눈에 보는 여행 경비", en: "💰 Trip cost at a glance", ja: "💰 旅行費用まとめ", zh: "💰 旅行费用一览" },
   sumStay: { ko: "숙박", en: "Stay", ja: "宿泊", zh: "住宿" },
   sumFood: { ko: "식비", en: "Food", ja: "食費", zh: "餐费" },

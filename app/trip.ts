@@ -691,6 +691,19 @@ const JEJU_RENTAL_PER_DAY = 60000;
 /** 차 한 대에 타는 사람 수 */
 const CAR_SEATS = 4;
 
+/** 경비 계산 기준 페이지(/trip/cost)에 그대로 보여 주는 값들. 여기 값을 바꾸면 그 페이지도 같이 바뀐다. */
+export const COST_RULES = {
+  carWonPerKm: CAR_WON_PER_KM,
+  transitWonPerKm: TRANSIT_WON_PER_KM,
+  localCarKmPerDay: LOCAL_CAR_KM_PER_DAY,
+  localTransitPerDay: LOCAL_TRANSIT_PER_DAY,
+  jejuFlight: JEJU_FLIGHT,
+  jejuRentalPerDay: JEJU_RENTAL_PER_DAY,
+  carSeats: CAR_SEATS,
+  localMealCost: LOCAL_MEAL_COST,
+  roadFactor: 1.3,
+};
+
 export type TransportCost = {
   /** 출발지에서 여행지까지 길 거리(km, 편도). 같은 지역이면 0 */
   km: number;

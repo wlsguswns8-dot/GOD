@@ -68,6 +68,10 @@ export function CostSummary({ plan, lang }: { plan: Plan; lang: Lang }) {
       <p className="mt-1 text-xs leading-5 break-keep text-chalk/55">
         {t("costNote")}
         {c.transport && ` ${t("moveNote")}`}
+        {" "}
+        <a href="/trip/cost" className="underline underline-offset-2 hover:text-chalk">
+          {t("costHow")}
+        </a>
       </p>
     </section>
   );

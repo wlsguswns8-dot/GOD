@@ -831,6 +831,7 @@ const MESSAGES = {
     zh: "口味和做法因店而异。出发前请确认营业时间和价格。",
   },
   "page.about": { ko: "사이트 소개", en: "About", ja: "サイト紹介", zh: "网站介绍" },
+  "page.cost": { ko: "💰 여행 경비 계산 기준", en: "💰 How trip costs are estimated", ja: "💰 旅行費用の計算基準", zh: "💰 旅行费用估算标准" },
   "page.contact": { ko: "문의하기", en: "Contact", ja: "お問い合わせ", zh: "联系我们" },
   "page.privacy": { ko: "개인정보처리방침", en: "Privacy policy", ja: "プライバシーポリシー", zh: "隐私政策" },
   "page.terms": { ko: "이용약관", en: "Terms of use", ja: "利用規約", zh: "使用条款" },

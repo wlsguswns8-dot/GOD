@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/trip", "weekly", 0.9),
     ...(withTripBoard ? [page("/trip/board", "daily", 0.7)] : []),
     page("/regions", "weekly", 0.8),
+    page("/trip/cost", "monthly", 0.5),
     page("/popular", "daily", 0.7),
     page("/dex", "monthly", 0.5),
     ...REGIONS.map((r) => ({
