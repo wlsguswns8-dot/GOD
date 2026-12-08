@@ -25,8 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     title: translate(lang, "site.seoTitle"),
     description: translate(lang, "site.desc"),
-    // 새 이름이 검색에 자리 잡을 때까지 옛 이름과 많이 들어오는 검색어도 함께 알린다.
-    keywords: ["랜덤 맛 여행", "오늘 저녁 뭐 먹지", "저녁메뉴 룰렛", "랜덤 저녁 메뉴", "지역 맛집 룰렛", "메뉴 추천 룰렛"],
+    applicationName: SITE_NAME,
+    keywords: ["랜덤 맛 여행", "메뉴 룰렛", "랜덤 메뉴 추천", "지역 맛집 룰렛", "여행 룰렛", "여행 일정 짜기", "오늘 뭐 먹지"],
+    // 제목·설명은 페이지마다 다르므로 여기서는 사이트 이름만 알린다.
+    openGraph: { type: "website", siteName: SITE_NAME },
     alternates: {
       canonical: "/",
       types: { "application/rss+xml": [{ url: "/rss.xml", title: SITE_NAME }] },
@@ -66,6 +68,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* 검색 결과에 사이트 이름을 '랜덤 맛 여행'으로 보여 달라고 구글에 알린다. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE_NAME,
+              alternateName: ["Random Food Trip", "랜덤맛여행"],
+              url: `${SITE_URL}/`,
+            }),
+          }}
+        />
         <LangProvider initial={lang}>{children}</LangProvider>
       </body>
     </html>

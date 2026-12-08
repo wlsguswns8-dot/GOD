@@ -144,6 +144,31 @@ const TX = {
   useThis: { ko: "이 일정으로 시작하기", en: "Start from this plan", ja: "この日程で始める", zh: "以此行程开始" },
   makeMine: { ko: "나도 여행 룰렛 돌리기", en: "Spin my own trip", ja: "自分も旅行ルーレットを回す", zh: "我也来转旅行轮盘" },
   badLink: { ko: "일정 링크가 잘못됐어요.", en: "This plan link is broken.", ja: "日程リンクが正しくありません。", zh: "行程链接有误。" },
+
+  presetRegion: {
+    ko: "📍 {region} 여행을 짜요. 지역 룰렛은 건너뛰어요.",
+    en: "📍 Planning a trip to {region}. The region wheel is skipped.",
+    ja: "📍 {region}への旅行を作ります。地域ルーレットは省略します。",
+    zh: "📍 规划{region}之旅，跳过地区轮盘。",
+  },
+  presetClear: { ko: "지역도 룰렛으로 정하기", en: "Spin for the region too", ja: "地域もルーレットで決める", zh: "地区也用轮盘决定" },
+
+  voteTitle: { ko: "👍 친구들 의견", en: "👍 Friends' votes", ja: "👍 友だちの意見", zh: "👍 朋友的意见" },
+  voteHelp: {
+    ko: "같이 가는 사람이 이 링크를 열고 칸마다 👍·👎를 누를 수 있어요. 👎가 많은 칸은 일정 고치기에서 다시 뽑아 보세요. 일정을 고치면 새 링크가 생기고 투표는 처음부터 다시 해요.",
+    en: "Anyone with this link can vote 👍 or 👎 on each item. Reroll the ones with many 👎. Editing the plan makes a new link, and voting starts over.",
+    ja: "このリンクを開いた人は項目ごとに👍・👎を押せます。👎が多い項目は編集で引き直しましょう。日程を変えると新しいリンクになり、投票はやり直しです。",
+    zh: "打开此链接的人可以给每一项点👍或👎。👎多的项目可以在编辑时重新抽。修改行程会生成新链接，投票重新开始。",
+  },
+  voteUp: { ko: "좋아요", en: "Like", ja: "いいね", zh: "赞成" },
+  voteDown: { ko: "별로예요", en: "Not for me", ja: "いまいち", zh: "不太想去" },
+  voteErr: { ko: "투표를 저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.", en: "Couldn't save your vote. Try again shortly.", ja: "投票を保存できませんでした。しばらくしてから押してください。", zh: "投票未能保存，请稍后再试。" },
+  voteShare: {
+    ko: "링크를 친구에게 보내면 칸마다 👍·👎 투표를 받을 수 있어요.",
+    en: "Send the link to friends and they can vote 👍/👎 on each item.",
+    ja: "リンクを友だちに送ると、項目ごとに👍・👎で投票してもらえます。",
+    zh: "把链接发给朋友，他们可以给每一项投👍/👎。",
+  },
 } satisfies Record<string, L10n>;
 
 export type TripTextKey = keyof typeof TX;

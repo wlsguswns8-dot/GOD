@@ -15,6 +15,7 @@ import {
   type Plan,
 } from "../trip";
 import { KIND_LABEL, peopleText, tx } from "../trip-text";
+import { SlotVote, TripVotes } from "./TripVotes";
 
 /** 읽기 전용 일정표. 공유 링크 화면과 여행 룰렛 게시판 글에서 함께 쓴다. */
 export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lang; heading?: "h2" | "h3" }) {
@@ -23,6 +24,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
   const perPerson = planCost(plan);
   const group = groupTotal(plan, perPerson);
   const Title = heading;
+  const code = encodePlan(plan);
 
   return (
     <>
@@ -33,6 +35,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
         {dateLabel(plan.start, lang)} → {dateLabel(addDays(plan.start, plan.nights), lang)} · {peopleText(plan, lang)}
       </p>
 
+      <TripVotes code={code}>
       {Array.from({ length: plan.nights + 1 }, (_, day) => {
         const daySlots = plan.slots.filter((s) => s.day === day);
         const ordered = [...daySlots.filter((s) => s.kind !== "stay"), ...daySlots.filter((s) => s.kind === "stay")];
@@ -62,6 +65,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
                         {info.emoji} {info.title}
                       </a>
                     </span>
+                    <SlotVote slot={plan.slots.indexOf(slot)} />
                   </li>
                 );
               })}
@@ -69,6 +73,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
           </section>
         );
       })}
+      </TripVotes>
 
       <p className="mt-5 font-semibold">
         {tx(lang, "cost")}: <span className="font-display text-2xl text-bulb">{priceText(perPerson, lang)}</span>
@@ -80,7 +85,7 @@ export function PlanView({ plan, lang, heading = "h2" }: { plan: Plan; lang: Lan
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link
-          href={`/trip?p=${encodePlan(plan)}`}
+          href={`/trip?p=${code}`}
           className="stool-button rounded-2xl bg-stool px-6 pt-3 pb-4 font-display text-xl text-white transition hover:brightness-110"
         >
           {tx(lang, "useThis")}

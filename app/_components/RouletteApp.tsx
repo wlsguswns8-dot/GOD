@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CATEGORIES,
@@ -26,6 +26,8 @@ import { ShareButtons } from "./ShareButtons";
 import { RegionStamps } from "./RegionStamps";
 import { TripCard } from "./TripCard";
 import { ModeBar, ModePicker, useHomeMode } from "./HomeModes";
+import { AvoidPanel, AvoidThis, useAvoid } from "./AvoidFoods";
+import { withoutAvoided } from "../food-filter";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
@@ -124,6 +126,13 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const [email, setEmail] = useState(initialEmail);
   const [accountOpen, setAccountOpen] = useState(false);
   const [homeMode, setHomeMode] = useHomeMode(true);
+  // 못 먹는 음식은 바퀴에서도, 서버에서 뽑을 때도 뺀다.
+  const avoid = useAvoid();
+  const menusFor = useCallback(
+    (r: PriceRange, s: Situation, c: Category | "전체") =>
+      withoutAvoided(filterMenus(r, s, c), (m) => ({ ko: m.name, en: m.label.en }), avoid),
+    [avoid],
+  );
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -146,14 +155,22 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     [wheel, lang, t],
   );
 
-  const pool = useMemo(() => filterMenus(range, situation, category), [range, situation, category]);
+  const pool = useMemo(() => menusFor(range, situation, category), [range, situation, category, menusFor]);
   const countsByCategory = useMemo(() => {
-    const all = filterMenus(range, situation, "전체");
+    const all = menusFor(range, situation, "전체");
     return Object.fromEntries(CATEGORIES.map((c) => [c, all.filter((m) => m.category === c).length])) as Record<
       Category,
       number
     >;
-  }, [range, situation]);
+  }, [range, situation, menusFor]);
+
+  // 룰렛 화면에서 못 먹는 음식을 바꾸면 바퀴도 다시 채운다. 결과를 보는 중이면 그대로 둔다.
+  useEffect(() => {
+    if (step !== 3 || spinning || result) return;
+    setWheel(buildWheel(menusFor(range, situation, category), null, false).items);
+    // 빼기 설정이 바뀔 때만 다시 채운다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menusFor]);
 
   const freeLeft = Math.max(0, FREE_ROLLS - wallet.freeUsed);
   // 무료 → 인증 보너스 순서로 쓴다. 둘 다 없으면 오늘은 끝.
@@ -170,14 +187,14 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     setRange(nextRange);
     setCategory("전체");
     setResult(null);
-    setWheel(buildWheel(filterMenus(nextRange, situation, "전체"), null, false).items);
+    setWheel(buildWheel(menusFor(nextRange, situation, "전체"), null, false).items);
     setStep(3);
   }
 
   function changeCategory(c: Category | "전체") {
     setCategory(c);
     setResult(null);
-    setWheel(buildWheel(filterMenus(range, situation, c), null, false).items);
+    setWheel(buildWheel(menusFor(range, situation, c), null, false).items);
   }
 
   function restart() {
@@ -205,7 +222,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     let res;
     try {
       // 인증 대기 중인 음식이 있으면 "넘기고 다시 돌리기"다.
-      res = await spinRoll({ range, situation, category, exclude: lastName.current, skip: pending?.id ?? null });
+      res = await spinRoll({ range, situation, category, exclude: lastName.current, skip: pending?.id ?? null, avoid });
     } catch {
       res = null;
     }
@@ -408,7 +425,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               {PRICE_RANGES.map((r) => {
-                const count = filterMenus(r.id, situation, "전체").length;
+                const count = menusFor(r.id, situation, "전체").length;
                 return (
                   <button
                     key={r.id}
@@ -440,6 +457,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                 {t("app.restart")}
               </button>
             </div>
+            <AvoidPanel />
 
             <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-black/20 p-3 text-sm">
               <div>
@@ -510,6 +528,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
                   >
                     {t("app.findNearby", { name: result.menu.label[lang] })}
                   </a>
+                  <AvoidThis name={result.menu.name} className="mt-1 text-night/60" />
                   <ShareButtons
                     query={{ m: result.menu.name }}
                     emoji={result.menu.emoji}

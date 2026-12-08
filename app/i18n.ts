@@ -35,18 +35,18 @@ export const DATE_LOCALE: Record<Lang, string> = { ko: "ko-KR", en: "en-US", ja:
 
 const MESSAGES = {
   "site.name": { ko: "랜덤 맛 여행", en: "Random Food Trip", ja: "ランダムグルメ旅", zh: "随机美食之旅" },
-  /* 검색 결과에 보이는 제목. 검색이 많이 들어오는 옛 이름 '오늘 저녁 뭐 먹지'를 새 이름 뒤에 같이 둔다. */
+  /* 검색 결과에 보이는 제목과 설명. 사이트 이름은 '랜덤 맛 여행' 하나로 알린다(옛 이름 '오늘 저녁 뭐 먹지'는 쓰지 않는다). */
   "site.seoTitle": {
-    ko: "랜덤 맛 여행 | 오늘 저녁 뭐 먹지? 지역 맛집 룰렛",
-    en: "Random Food Trip | What should I eat? Korean food roulette",
-    ja: "ランダムグルメ旅 | 今日なに食べる？韓国グルメルーレット",
-    zh: "随机美食之旅 | 今天吃什么？韩国美食轮盘",
+    ko: "랜덤 맛 여행 | 메뉴 룰렛·지역 맛집·여행 일정 룰렛",
+    en: "Random Food Trip | Menu, local food & trip roulette",
+    ja: "ランダムグルメ旅 | メニュー・ご当地グルメ・旅行ルーレット",
+    zh: "随机美食之旅 | 菜单、地方美食和旅行轮盘",
   },
   "site.desc": {
-    ko: "오늘 저녁 뭐 먹지 고민될 때, 룰렛이 고른 지역의 대표 음식을 먹고 인증하는 랜덤 맛 여행(옛 이름: 오늘 저녁 뭐 먹지). 내 근처부터 전국까지!",
-    en: "A random food trip around Korea: the roulette picks a region and its local dish. Start near you or go nationwide.",
-    ja: "ルーレットが選んだ地域の名物を食べに行くランダムグルメ旅。近場から全国まで！",
-    zh: "轮盘选地区、选当地美食的随机美食之旅。从身边到全韩国！",
+    ko: "뭐 먹을지, 어디 갈지 고민될 때! 랜덤 맛 여행은 룰렛이 오늘의 메뉴와 지역 대표 음식, 여행 일정까지 정해 주는 사이트예요. 내 근처부터 전국까지, 로그인 없이 바로 돌려 보세요.",
+    en: "Random Food Trip: a roulette picks today's menu, a Korean region and its local dish, or a whole trip itinerary. Near you or nationwide, no login needed.",
+    ja: "ランダムグルメ旅：ルーレットが今日のメニュー、地域の名物、旅行の日程まで決めます。近場から全国まで、ログイン不要。",
+    zh: "随机美食之旅：轮盘帮你决定今天的菜单、地区特色美食，甚至整个旅行行程。从身边到全韩国，无需登录。",
   },
   "korea.badge": {
     ko: "🇰🇷 룰렛이 정해 주는 국내 맛 여행 · 내 근처부터 전국까지",
@@ -890,6 +890,36 @@ const MESSAGES = {
   "home.back": { ko: "← 룰렛 고르기", en: "← Pick a roulette", ja: "← ルーレットを選ぶ", zh: "← 选择轮盘" },
   "home.switchTrip": { ko: "🗺️ 여행 룰렛으로", en: "🗺️ Trip roulette", ja: "🗺️ 旅行ルーレットへ", zh: "🗺️ 去旅行轮盘" },
   "home.switchDop": { ko: "🔥 도파민 룰렛으로", en: "🔥 Dopamine roulette", ja: "🔥 ドーパミンへ", zh: "🔥 去多巴胺轮盘" },
+  "avoid.button": { ko: "🚫 못 먹는 음식 빼기", en: "🚫 Foods to skip", ja: "🚫 食べられない物を除く", zh: "🚫 排除不吃的食物" },
+  "avoid.groups": { ko: "재료로 빼기", en: "Skip by ingredient", ja: "材料で除く", zh: "按食材排除" },
+  "avoid.foods": { ko: "하나씩 뺀 음식", en: "Skipped dishes", ja: "個別に除いた料理", zh: "单独排除的菜" },
+  "avoid.none": {
+    ko: "아직 없어요. 룰렛 결과에서 '이 음식 다시 안 나오게'를 누르면 여기에 쌓여요.",
+    en: "None yet. Tap 'Don't show this again' on a result to add one.",
+    ja: "まだありません。結果の「もう出さない」を押すとここに追加されます。",
+    zh: "还没有。在结果里点“不再出现”就会加到这里。",
+  },
+  "avoid.note": {
+    ko: "음식 이름으로만 가려내서 알레르기를 완전히 막지는 못해요. 알레르기가 있으면 가게에 꼭 물어보세요. 이 설정은 이 브라우저에만 저장돼요.",
+    en: "We filter by dish name only, so this can't fully protect against allergies. Always ask the restaurant. Saved in this browser only.",
+    ja: "料理名だけで判断するため、アレルギーを完全には防げません。必ずお店に確認してください。設定はこのブラウザにだけ保存されます。",
+    zh: "仅按菜名筛选，无法完全避免过敏，请务必向店家确认。设置只保存在此浏览器。",
+  },
+  "avoid.clear": { ko: "모두 풀기", en: "Clear all", ja: "すべて解除", zh: "全部取消" },
+  "avoid.close": { ko: "닫기", en: "Close", ja: "閉じる", zh: "关闭" },
+  "avoid.remove": { ko: "{name} 다시 넣기", en: "Allow {name} again", ja: "{name}を戻す", zh: "恢复{name}" },
+  "avoid.this": { ko: "🚫 이 음식 다시 안 나오게", en: "🚫 Don't show this again", ja: "🚫 もう出さない", zh: "🚫 不再出现" },
+  "avoid.done": { ko: "앞으로 룰렛에서 빼요.", en: "Won't show up again.", ja: "今後は出ません。", zh: "以后不会再出现。" },
+  "avoid.undo": { ko: "되돌리기", en: "Undo", ja: "元に戻す", zh: "撤销" },
+  "recent.title": { ko: "🕘 최근 뽑은 음식", en: "🕘 Recent picks", ja: "🕘 最近のルーレット結果", zh: "🕘 最近抽到的" },
+  "recent.note": { ko: "이 브라우저에만 남아요.", en: "Saved in this browser only.", ja: "このブラウザにだけ残ります。", zh: "仅保存在此浏览器。" },
+  "recent.clear": { ko: "기록 지우기", en: "Clear", ja: "記録を消す", zh: "清除记录" },
+  "dop.toTrip": {
+    ko: "🗺️ {region} 여행 일정 짜기 →",
+    en: "🗺️ Plan a trip to {region} →",
+    ja: "🗺️ {region}への旅程を作る →",
+    zh: "🗺️ 规划{region}之旅 →",
+  },
   "dop.guestProof": {
     ko: "📸 로그인하고 인증샷 올리기",
     en: "📸 Log in to post a proof photo",

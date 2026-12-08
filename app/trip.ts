@@ -1,6 +1,7 @@
 import type { L10n, Lang } from "./i18n";
 import { MENUS, type Category } from "./menus";
 import { REGIONS, type Region } from "./regions";
+import { NO_AVOID, withoutAvoided, type Avoid } from "./food-filter";
 
 /*
  * 여행 룰렛과 일정표. 지역 → 할 일 → 숙소 → 음식 순서로 룰렛을 돌리고,
@@ -334,7 +335,14 @@ export function stayPool({ party, budget, kids }: Pick<PlanSettings, "party" | "
 
 export type FoodOption = { name: string; label: L10n; emoji: string; cost: number };
 
-export function foodPool(region: Region, pref: FoodPref, budget: Budget): FoodOption[] {
+/** 음식 후보. 못 먹는 음식(avoid)은 빼되, 다 빠지면 빼기 전 목록을 쓴다. */
+export function foodPool(region: Region, pref: FoodPref, budget: Budget, avoid: Avoid = NO_AVOID): FoodOption[] {
+  const all = foodPoolAll(region, pref, budget);
+  const ok = withoutAvoided(all, (f) => ({ ko: f.name, en: f.label.en }), avoid);
+  return ok.length > 0 ? ok : all;
+}
+
+function foodPoolAll(region: Region, pref: FoodPref, budget: Budget): FoodOption[] {
   if (pref === "local") {
     return region.foods.map((f) => ({ name: f.name.ko, label: f.name, emoji: f.emoji, cost: LOCAL_MEAL_COST }));
   }
@@ -411,7 +419,7 @@ export function newSlotId() {
 }
 
 /** 이 칸에 새로 넣을 값. 이미 일정에 있는 것은 되도록 피한다. */
-export function rollPick(plan: Plan, kind: SlotKind, current?: string): string {
+export function rollPick(plan: Plan, kind: SlotKind, current?: string, avoid: Avoid = NO_AVOID): string {
   const used = new Set(plan.slots.filter((s) => s.kind === kind).map((s) => s.pick));
   if (current) used.add(current);
   const region = findRegion(plan.region) ?? REGIONS[0];
@@ -419,7 +427,7 @@ export function rollPick(plan: Plan, kind: SlotKind, current?: string): string {
     const options = activityPool(plan).flatMap((a) => a.keywords.map((_, i) => sightPick(a, i)));
     return randomOf(options, (p) => used.has(p));
   }
-  if (kind === "meal") return randomOf(foodPool(region, plan.food, plan.budget), (f) => used.has(f.name)).name;
+  if (kind === "meal") return randomOf(foodPool(region, plan.food, plan.budget, avoid), (f) => used.has(f.name)).name;
   if (kind === "cafe") return randomOf(CAFES, (c) => used.has(c.id)).id;
   return randomOf(stayPool(plan), (s) => s.id === current).id;
 }
@@ -454,6 +462,7 @@ export function buildPlan(
   settings: PlanSettings,
   region: string,
   seed: { sight?: string; stay?: string; meal?: string },
+  avoid: Avoid = NO_AVOID,
 ): Plan {
   const plan: Plan = { ...settings, region, slots: [] };
   const days = settings.nights + 1;
@@ -463,7 +472,7 @@ export function buildPlan(
       let pick: string;
       if (kind === "sight" && seed.sight && !plan.slots.some((s) => s.kind === "sight")) pick = seed.sight;
       else if (kind === "meal" && seed.meal && !plan.slots.some((s) => s.kind === "meal")) pick = seed.meal;
-      else pick = rollPick(plan, kind);
+      else pick = rollPick(plan, kind, undefined, avoid);
       plan.slots.push({ id: newSlotId(), day, kind, pick, min });
     }
     if (day < settings.nights && stay) plan.slots.push({ id: newSlotId(), day, kind: "stay", pick: stay, min: 0 });

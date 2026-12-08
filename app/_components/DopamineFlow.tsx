@@ -20,7 +20,22 @@ import { SPIN_MS, Wheel, nextRotation } from "./Wheel";
 import { PendingBanner } from "./PendingBanner";
 import { ShareButtons } from "./ShareButtons";
 import { PROOF_BONUS_DAILY_MAX } from "../menus";
+import { withoutAvoided, type Avoid } from "../food-filter";
 import { useLang } from "./LangProvider";
+import { AvoidPanel, AvoidThis, useAvoid } from "./AvoidFoods";
+import { RecentPicks, rememberPick } from "./RecentPicks";
+
+/** 못 먹는 음식을 빼고도 먹을 게 남는 지역만. 다 빠지면 원래 목록을 쓴다. */
+function allowedRegions(list: Region[], avoid: Avoid) {
+  const ok = list.filter((r) => withoutAvoided(r.foods, (f) => f.name, avoid).length > 0);
+  return ok.length > 0 ? ok : list;
+}
+
+/** 이 지역에서 먹을 수 있는 음식. 다 빠지면 원래 목록을 쓴다. */
+function allowedFoods(region: Region, avoid: Avoid) {
+  const ok = withoutAvoided(region.foods, (f) => f.name, avoid);
+  return ok.length > 0 ? ok : region.foods;
+}
 
 type Stage = "ready" | "spin";
 type Pick = { region: Region; food: RegionFood; missionId: number; daily: boolean };
@@ -115,7 +130,11 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
   const [pos, setPos] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
-  const pool = useMemo(() => (pos && radius !== 0 ? nearbyRegions(pos, radius) : REGIONS), [pos, radius]);
+  const avoid = useAvoid();
+  const pool = useMemo(
+    () => allowedRegions(pos && radius !== 0 ? nearbyRegions(pos, radius) : REGIONS, avoid),
+    [pos, radius, avoid],
+  );
   // 바퀴에 보이는 지역. 오늘의 도파민은 전국에서 하나라 그때만 전국 바퀴로 돌린다.
   const [wheelRegions, setWheelRegions] = useState<Region[]>(REGIONS);
 
@@ -127,7 +146,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
   }, []);
 
   function applyPool(next: Region[]) {
-    if (!spinning) setWheelRegions(next);
+    if (!spinning) setWheelRegions(allowedRegions(next, avoid));
   }
 
   function chooseRadius(next: Radius) {
@@ -189,8 +208,10 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
       const today = daily ? dailyDopamine(kstDay()) : null;
       const region = today?.region ?? list[Math.floor(Math.random() * list.length)];
       const index = list.indexOf(region);
-      const food = today?.food ?? region.foods[Math.floor(Math.random() * region.foods.length)];
+      const foods = allowedFoods(region, avoid);
+      const food = today?.food ?? foods[Math.floor(Math.random() * foods.length)];
       if (!daily) writeGuestUsed(readGuestUsed() + 1);
+      rememberPick(region.id, food.name.ko);
       setPick({ region, food, missionId: -1, daily });
       setRotation((r) => nextRotation(r, index, list.length));
       timers.current.push(
@@ -210,6 +231,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         skip: pending?.id ?? null,
         daily,
         regions: list.length < REGIONS.length ? list.map((r) => r.id) : undefined,
+        avoid,
       });
     } catch {
       res = null;
@@ -229,6 +251,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
     const region = list[index];
     const food = region.foods.find((f) => f.name.ko === res.food) ?? region.foods[0];
     const mission = res.mission;
+    rememberPick(region.id, food.name.ko);
     setLeft(res.left);
     setPick({ region, food, missionId: mission.id, daily });
     setRotation((r) => nextRotation(r, index, list.length));
@@ -254,6 +277,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         <p className="mt-5 text-lg font-extrabold text-bulb break-keep">{t("dop.heart")}</p>
         <p className="mt-2 text-sm font-semibold text-zinc-200 break-keep">{t("dop.desc")}</p>
         <RadiusPicker radius={radius} locating={locating} locError={locError} count={pool.length} onChoose={chooseRadius} />
+        <AvoidPanel tone="dark" />
         <button
           type="button"
           onClick={go}
@@ -263,6 +287,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
           {t("dop.go")}
         </button>
         <ChancesLeft left={left} />
+        <RecentPicks />
         {onExit && (
           <button
             type="button"
@@ -298,6 +323,7 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
         disabled={spinning}
       />
       <ChancesLeft left={left} />
+      <AvoidPanel tone="dark" />
 
       {showBanner && pending && <PendingBanner mission={pending} busy={skipping} onProof={onProof} onSkip={onSkip} />}
 
@@ -338,6 +364,13 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
                   className="mt-1 block text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
                 >
                   {t("dop.aboutFood")}
+                </Link>
+                {!pick.daily && <AvoidThis name={pick.food.name.ko} className="mt-2 text-zinc-300" />}
+                <Link
+                  href={`/trip?region=${encodeURIComponent(pick.region.id)}`}
+                  className="mt-3 inline-block rounded-full bg-bulb px-4 py-2 text-sm font-bold text-night transition hover:brightness-110"
+                >
+                  {t("dop.toTrip", { region: pick.region.short[lang] })}
                 </Link>
                 <ShareButtons
                   query={{ r: pick.region.id, f: pick.food.name.ko, ...(pick.daily ? { d: "1" } : {}) }}
@@ -423,6 +456,8 @@ export function DopamineFlow(props: MemberProps | GuestProps) {
           <p className="mt-2 text-xs text-zinc-400">{t("dop.guestNote")}</p>
         </>
       )}
+
+      <RecentPicks />
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
         <Link href="/board" className="font-semibold text-red-200 underline underline-offset-4 hover:text-white">

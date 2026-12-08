@@ -48,6 +48,7 @@ import { createTripPost } from "../_actions/trip-board";
 import type { SavedTrip } from "../_lib/trips";
 import { SPIN_MS, Wheel, nextRotation } from "../_components/Wheel";
 import { useLang } from "../_components/LangProvider";
+import { AvoidPanel, useAvoid } from "../_components/AvoidFoods";
 
 type Stage = "setup" | "region" | "sight" | "stay" | "food" | "plan";
 /** 룰렛 한 칸. key 는 고른 뒤 일정에 넣을 값이다. */
@@ -74,6 +75,7 @@ export function TripPlanner({
   loggedIn,
   initialTrips,
   initialCode,
+  initialRegion,
   compact = false,
 }: {
   /** 한국 시간 오늘 (YYYY-MM-DD). 서버와 브라우저가 같은 기본 출발일을 쓰게 서버에서 받는다. */
@@ -82,6 +84,8 @@ export function TripPlanner({
   initialTrips: SavedTrip[];
   /** 공유 링크로 들어왔을 때 시작할 일정 */
   initialCode?: string;
+  /** 도파민 결과에서 "이 지역으로 여행 짜기"로 들어왔을 때의 지역. 지역 룰렛을 건너뛴다. */
+  initialRegion?: string;
   /** 첫 화면에 넣는 작은 판. 룰렛까지만 돌리고 일정표는 /trip 화면에서 연다. */
   compact?: boolean;
 }) {
@@ -99,6 +103,10 @@ export function TripPlanner({
   const [plan, setPlan] = useState<Plan | null>(startPlan);
   const [region, setRegion] = useState<string | null>(startPlan?.region ?? null);
   const [seed, setSeed] = useState<{ sight?: string; stay?: string; meal?: string }>({});
+  const [presetRegion, setPresetRegion] = useState<string | null>(
+    () => (!initialCode && initialRegion && findRegion(initialRegion) ? initialRegion : null),
+  );
+  const avoid = useAvoid();
 
   // 룰렛
   const [items, setItems] = useState<WheelItem[]>([]);
@@ -210,7 +218,7 @@ export function TripPlanner({
       return stayPool(settings).map((s) => ({ key: s.id, label: s.label, emoji: s.emoji }));
     }
     if (next === "food" && r) {
-      return shuffle(foodPool(r, settings.food, settings.budget))
+      return shuffle(foodPool(r, settings.food, settings.budget, avoid))
         .slice(0, FOOD_WHEEL_MAX)
         .map((f) => ({ key: f.name, label: f.label, emoji: f.emoji }));
     }
@@ -221,6 +229,17 @@ export function TripPlanner({
     setItems(wheelFor(next, regionId));
     setWinner(null);
     setStage(next);
+  }
+
+  /** 설정을 마치고 룰렛을 시작한다. 정해 둔 지역이 있으면 할 일 룰렛부터. */
+  function begin() {
+    if (presetRegion) {
+      setRegion(presetRegion);
+      setSeed({});
+      goTo("sight", presetRegion);
+    } else {
+      goTo("region", null);
+    }
   }
 
   function spin() {
@@ -244,7 +263,7 @@ export function TripPlanner({
   }
 
   function makePlan(regionId: string, nextSeed: typeof seed) {
-    const built = buildPlan(settings, regionId, nextSeed);
+    const built = buildPlan(settings, regionId, nextSeed, avoid);
     if (compact) {
       router.push(`/trip?p=${encodePlan(built)}`);
       return;
@@ -297,7 +316,7 @@ export function TripPlanner({
   }
 
   const reroll = (slot: Slot) =>
-    update((p) => ({ ...p, slots: p.slots.map((s) => (s.id === slot.id ? { ...s, pick: rollPick(p, s.kind, s.pick) } : s)) }));
+    update((p) => ({ ...p, slots: p.slots.map((s) => (s.id === slot.id ? { ...s, pick: rollPick(p, s.kind, s.pick, avoid) } : s)) }));
 
   const remove = (slot: Slot) => update((p) => ({ ...p, slots: p.slots.filter((s) => s.id !== slot.id) }));
 
@@ -320,7 +339,7 @@ export function TripPlanner({
   }
 
   function add(day: number, kind: SlotKind) {
-    update((p) => ({ ...p, slots: [...p.slots, { id: newSlotId(), day, kind, pick: rollPick(p, kind), min: DEFAULT_MIN[kind] }] }));
+    update((p) => ({ ...p, slots: [...p.slots, { id: newSlotId(), day, kind, pick: rollPick(p, kind, undefined, avoid), min: DEFAULT_MIN[kind] }] }));
   }
 
   async function copyLink() {
@@ -328,7 +347,7 @@ export function TripPlanner({
     const url = `${window.location.origin}/trip/view?p=${encodePlan(plan)}`;
     try {
       await navigator.clipboard.writeText(url);
-      setNote(t("copied"));
+      setNote(`${t("copied")} ${t("voteShare")}`);
     } catch {
       window.prompt(t("share"), url);
     }
@@ -411,6 +430,14 @@ export function TripPlanner({
   if (stage === "setup") {
     return (
       <div className="mt-6 grid gap-5 text-left">
+        {presetRegion && (
+          <div className="rounded-2xl bg-bulb/15 px-4 py-3 text-sm break-keep">
+            <p className="font-semibold text-bulb">{t("presetRegion", { region: findRegion(presetRegion)?.short[lang] ?? presetRegion })}</p>
+            <button type="button" onClick={() => setPresetRegion(null)} className="mt-1 text-chalk/70 underline underline-offset-4 hover:text-chalk">
+              {t("presetClear")}
+            </button>
+          </div>
+        )}
         <div>
           <span className={label}>{t("nights")}</span>
           <div className="flex flex-wrap gap-2">
@@ -518,7 +545,8 @@ export function TripPlanner({
             ))}
           </div>
         </div>
-        <button type="button" onClick={() => goTo("region", null)} className={`${primary} mt-2 justify-self-center`}>
+        <AvoidPanel />
+        <button type="button" onClick={begin} className={`${primary} mt-2 justify-self-center`}>
           {t("go")} →
         </button>
         {savedList}

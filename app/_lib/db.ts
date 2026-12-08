@@ -187,6 +187,17 @@ function ensureSchema(sql: Sql) {
       )`;
     await sql`create index if not exists trip_posts_created on trip_posts (created_at desc)`;
     await sql`create index if not exists trip_posts_region on trip_posts (region, created_at desc)`;
+    // 공유한 여행 일정의 칸마다 같이 가는 사람이 남기는 👍(1)·👎(-1).
+    // plan_hash 는 일정 문자열의 해시, slot 은 일정 안에서 칸의 순서, voter_hash 는 브라우저마다 만든 표식의 해시다.
+    await sql`
+      create table if not exists trip_votes (
+        plan_hash text not null,
+        slot integer not null,
+        voter_hash text not null,
+        value smallint not null check (value in (-1, 1)),
+        created_at timestamptz not null default now(),
+        primary key (plan_hash, slot, voter_hash)
+      )`;
   })().catch((e) => {
     globalForDb.schema = null;
     throw e;

@@ -31,6 +31,7 @@ export default async function TripPage({ searchParams }: PageProps<"/trip">) {
     }
   }
   const code = typeof params.p === "string" ? params.p : undefined;
+  const presetRegion = typeof params.region === "string" ? params.region : undefined;
 
   return (
     <BoardShell back={{ href: "/", label: `← ${translate(lang, "nav.home")}` }}>
@@ -39,7 +40,7 @@ export default async function TripPage({ searchParams }: PageProps<"/trip">) {
       <Link href="/trip/board" className="mt-2 inline-block text-sm font-semibold text-bulb underline underline-offset-4">
         🗺️ {tx(lang, "boardLink")} →
       </Link>
-      <TripPlanner today={kstDay()} loggedIn={loggedIn} initialTrips={trips} initialCode={code} />
+      <TripPlanner today={kstDay()} loggedIn={loggedIn} initialTrips={trips} initialCode={code} initialRegion={presetRegion} />
 
       {/* 처음 온 사람과 검색엔진을 위한 사용 설명. 화면을 쓰는 데는 없어도 된다. */}
       <section lang="ko" className="mt-10 border-t border-chalk/15 pt-6 text-sm leading-7 text-chalk/75 break-keep">
@@ -69,6 +70,9 @@ export default async function TripPage({ searchParams }: PageProps<"/trip">) {
         </p>
         <p className="mt-3">
           완성한 일정은 링크로 복사해 같이 가는 사람에게 보낼 수 있고, 로그인하면 &lsquo;내 여행&rsquo;에 저장해 두었다가 다시 열어 고칠 수 있습니다. 다른 사람에게 보여 주고 싶은 일정은 여행 룰렛 게시판에 올릴 수 있습니다.
+        </p>
+        <p className="mt-3">
+          공유 링크를 받은 사람은 일정의 칸마다 👍·👎를 눌러 의견을 남길 수 있어서, 같이 갈 사람들과 어디를 빼고 어디를 넣을지 정하기 쉽습니다. 해산물·매운 음식·밀가루처럼 못 먹는 음식은 &lsquo;못 먹는 음식 빼기&rsquo;에서 골라 두면 음식 룰렛과 일정표에 나오지 않습니다.
         </p>
       </section>
     </BoardShell>

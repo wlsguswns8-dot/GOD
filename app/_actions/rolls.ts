@@ -20,6 +20,7 @@ import { getViewer } from "../_lib/session";
 import { loadWallet, saveWallet } from "../_lib/wallet";
 import { dopamineLeft, loadPendingMission, type Tx } from "../_lib/missions";
 import { serverT } from "../_lib/lang";
+import { cleanAvoid, withoutAvoided } from "../food-filter";
 
 type PendingFailure = { ok: false; reason: "pending"; pending: Mission; message: string };
 
@@ -80,6 +81,8 @@ export async function spinRoll(input: {
   exclude: string | null;
   /** 인증 대기 중인 음식을 넘기고 돌릴 때 그 번호 */
   skip: number | null;
+  /** 못 먹는 음식 (브라우저에 저장한 설정) */
+  avoid?: unknown;
 }): Promise<SpinResult> {
   const viewer = await getViewer();
   if (viewer?.kind !== "user") return { ok: false, wallet: null, reason: "auth", message: await serverT("err.relogin") };
@@ -89,7 +92,10 @@ export async function spinRoll(input: {
     PRICE_RANGES.some((r) => r.id === input.range) &&
     SITUATIONS.some((s) => s.id === input.situation) &&
     (input.category === "전체" || CATEGORIES.includes(input.category));
-  const pool = valid ? filterMenus(input.range, input.situation, input.category) : [];
+  const avoid = cleanAvoid(input.avoid);
+  const pool = valid
+    ? withoutAvoided(filterMenus(input.range, input.situation, input.category), (m) => ({ ko: m.name, en: m.label.en }), avoid)
+    : [];
   if (pool.length === 0) return { ok: false, wallet: null, reason: "invalid", message: await serverT("err.noMenu") };
 
   const [soldOutMsg, pendingMsg] = await Promise.all([serverT("err.soldOut"), serverT("err.pending")]);
@@ -137,7 +143,13 @@ export async function spinRoll(input: {
  * 하루 DOPAMINE_DAILY 번까지. daily 면 오늘의 도파민(그날 모두 같은 결과)을 뽑고 횟수는 쓰지 않는다.
  * regions 를 주면 그 지역들(내 위치 근처) 안에서만 뽑는다.
  */
-export async function spinDopamine(input: { skip: number | null; daily?: boolean; regions?: string[] }): Promise<DopamineResult> {
+export async function spinDopamine(input: {
+  skip: number | null;
+  daily?: boolean;
+  regions?: string[];
+  /** 못 먹는 음식. 먹을 게 남는 지역과 음식에서만 뽑는다. */
+  avoid?: unknown;
+}): Promise<DopamineResult> {
   const viewer = await getViewer();
   if (viewer?.kind !== "user") return { ok: false, reason: "auth", message: await serverT("err.relogin") };
 
@@ -146,7 +158,10 @@ export async function spinDopamine(input: { skip: number | null; daily?: boolean
   // 브라우저가 보낸 지역 목록은 아는 지역만 남긴다. 하나도 없으면 전국.
   const asked = Array.isArray(input?.regions) ? input.regions : [];
   const allowed = REGIONS.filter((r) => asked.includes(r.id));
-  const pool = allowed.length > 0 ? allowed : REGIONS;
+  const avoid = cleanAvoid(input?.avoid);
+  const near = allowed.length > 0 ? allowed : REGIONS;
+  const edible = near.filter((r) => withoutAvoided(r.foods, (f) => f.name, avoid).length > 0);
+  const pool = edible.length > 0 ? edible : near;
   const [pendingMsg, limitMsg] = await Promise.all([
     serverT("err.pending"),
     serverT("dop.limitReached", { n: DOPAMINE_DAILY }),
@@ -164,7 +179,8 @@ export async function spinDopamine(input: { skip: number | null; daily?: boolean
 
       const today = daily ? dailyDopamine(kstDay()) : null;
       const region = today?.region ?? pickRandom(pool);
-      const food = today?.food ?? pickRandom(region.foods);
+      const foods = withoutAvoided(region.foods, (f) => f.name, avoid);
+      const food = today?.food ?? pickRandom(foods.length > 0 ? foods : region.foods);
       await commitSkip(tx, viewer.id, skip);
       const mission = await insertMission(
         tx,
