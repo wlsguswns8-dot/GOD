@@ -25,6 +25,7 @@ import { FriendsPay } from "./FriendsPay";
 import { ShareButtons } from "./ShareButtons";
 import { RegionStamps } from "./RegionStamps";
 import { TripCard } from "./TripCard";
+import { ModeBar, ModePicker, useHomeMode } from "./HomeModes";
 import { useRouter } from "next/navigation";
 import type { L10n } from "../i18n";
 import type { HistoryEntry, Wallet } from "../account";
@@ -122,6 +123,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   const [skipping, setSkipping] = useState(false);
   const [email, setEmail] = useState(initialEmail);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [homeMode, setHomeMode] = useHomeMode();
   const lastName = useRef<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -129,6 +131,15 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     const list = timers.current;
     return () => list.forEach(clearTimeout);
   }, []);
+
+  // 로그인 전에 여행 일정을 짜 두고 로그인하러 왔으면, 로그인 뒤 바로 그 일정으로 돌려보낸다.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("trip-draft")) router.replace("/trip");
+    } catch {
+      // 저장소를 못 쓰면 남긴 일정도 없다.
+    }
+  }, [router]);
 
   const slices = useMemo<WheelSlice[]>(
     () => wheel.map((m) => (m ? { label: m.label[lang], starve: false } : { label: t("starve"), starve: true })),
@@ -179,6 +190,7 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
     if (spinning) return;
     restart();
     setCategory("전체");
+    setHomeMode(null);
     setError(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -256,11 +268,12 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
   }
 
   // 굶는다가 나오면 천막 알전구가 꺼진다.
-  const lightsOut = result?.kind === "starve";
+  const lightsOut = homeMode === "dop" && result?.kind === "starve";
   const situationLabel = SITUATIONS.find((s) => s.id === situation);
   // 방금 나온 결과가 인증 대기 음식이면 결과 쪽지 안에서 인증하게 하고, 아니면 위에 띠로 알린다.
-  const pendingInResult = result?.kind === "menu" && result.missionId === pending?.id;
-  const showBanner = !!pending && !spinning && !pendingInResult && pending.id !== dopRevealed;
+  // 도파민 화면을 닫았으면 그 안의 결과는 안 보이니 띠로 알린다.
+  const pendingInResult = homeMode === "dop" && result?.kind === "menu" && result.missionId === pending?.id;
+  const showBanner = !!pending && !spinning && !pendingInResult && (homeMode !== "dop" || pending.id !== dopRevealed);
 
   let spinLabel = t("spin.go");
   if (spinning) spinLabel = t("spin.spinning");
@@ -320,9 +333,17 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
         )}
       </section>
 
-      {/* 컴퓨터에서는 도파민 3 : 여행 2 로 나란히, 휴대폰에서는 도파민 아래에 여행을 둔다. */}
-      <div className="relative z-10 mx-4 mt-5 grid w-[calc(100%-2rem)] max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-[3fr_2fr] lg:items-start">
-        <section className="min-w-0 rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
+      {/* 첫 화면은 도파민과 여행 룰렛 중 하나를 고르고, 고른 화면만 보여 준다. 로그인 전과 같다. */}
+      {!homeMode && <ModePicker onPick={setHomeMode} />}
+      {homeMode && <ModeBar mode={homeMode} onMode={setHomeMode} />}
+      {homeMode === "trip" && (
+        <div className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl">
+          <TripCard today={today} />
+        </div>
+      )}
+      {homeMode === "dop" && (
+        <>
+        <section className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
           <DopamineFlow
             pending={pending}
             onPending={setPending}
@@ -334,8 +355,6 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
             initialLeft={dopamineLeft}
           />
         </section>
-        <TripCard today={today} />
-      </div>
 
       <RegionStamps stamped={stamps} />
 
@@ -571,6 +590,8 @@ export function RouletteApp({ nickname, initialHistory, initialWallet, initialPe
           </Link>
         </div>
       </section>
+        </>
+      )}
 
       <Footer />
 

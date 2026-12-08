@@ -14,6 +14,7 @@ import {
 import { checkNickname, checkUsername, login, requestPasswordReset, signup } from "../_actions/auth";
 import { DopamineFlow } from "./DopamineFlow";
 import { TripCard } from "./TripCard";
+import { ModeBar, ModePicker, useHomeMode } from "./HomeModes";
 import { Footer } from "./Footer";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Tarp } from "./Tarp";
@@ -54,6 +55,7 @@ export function AuthScreen({ children, today }: { children?: ReactNode; today: s
   const [mode, setMode] = useState<Mode>("home");
   const [signedUp, setSignedUp] = useState(false);
   const [loginId, setLoginId] = useState("");
+  const [homeMode, setHomeMode] = useHomeMode();
 
   function open(next: Mode) {
     setSignedUp(false);
@@ -62,7 +64,12 @@ export function AuthScreen({ children, today }: { children?: ReactNode; today: s
 
   return (
     <main className="relative isolate flex min-h-screen flex-col items-center pb-10">
-      <Tarp onHome={() => open("home")} />
+      <Tarp
+        onHome={() => {
+          open("home");
+          setHomeMode(null);
+        }}
+      />
       <LanguageSwitcher dark />
 
       {mode === "home" ? (
@@ -117,9 +124,11 @@ export function AuthScreen({ children, today }: { children?: ReactNode; today: s
         </section>
       )}
 
-      {/* 컴퓨터에서는 도파민 3 : 여행 2 로 나란히, 휴대폰에서는 도파민 아래에 여행을 둔다. */}
-      <div className="relative z-10 mx-4 mt-5 grid w-[calc(100%-2rem)] max-w-xl gap-5 lg:max-w-5xl lg:grid-cols-[3fr_2fr] lg:items-start">
-        <section className="min-w-0 rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
+      {/* 첫 화면은 도파민과 여행 룰렛 중 하나를 고르고, 고른 화면만 보여 준다. */}
+      {!homeMode && <ModePicker onPick={setHomeMode} />}
+      {homeMode && <ModeBar mode={homeMode} onMode={setHomeMode} />}
+      {homeMode === "dop" && (
+        <section className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl rounded-[28px] border border-red-600/50 bg-zinc-950 p-5 text-center text-zinc-100 shadow-[0_0_80px_rgba(220,38,38,0.35)] sm:p-8">
           <p className="text-sm font-bold text-red-300">{t("home.dopTitle")}</p>
           <DopamineFlow
             guest={{
@@ -130,8 +139,12 @@ export function AuthScreen({ children, today }: { children?: ReactNode; today: s
             }}
           />
         </section>
-        <TripCard today={today} />
-      </div>
+      )}
+      {homeMode === "trip" && (
+        <div className="relative z-10 mx-4 mt-3 w-[calc(100%-2rem)] max-w-xl">
+          <TripCard today={today} />
+        </div>
+      )}
 
       {children}
 
